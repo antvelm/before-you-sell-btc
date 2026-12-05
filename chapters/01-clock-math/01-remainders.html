@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remainders and the clock · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Modular arithmetic from scratch: the mod operation, congruence, and adding and multiplying on a clock.">
+  <meta property="og:title" content="Remainders and the clock · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Modular arithmetic from scratch: the mod operation, congruence, and adding and multiplying on a clock.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="1" data-lesson="1">
+<main>
+  <h1>Remainders and the clock</h1>
+  <p class="lede">The single piece of maths under every Bitcoin key, signature and address. You already use it every day.</p>
+
+  <h2 id="hook">Why cryptographers love remainders</h2>
+  <p>When a 24-hour clock says 13:00, you say "1&nbsp;pm" without thinking. Congratulations: you just did
+    modular arithmetic. You took 13, divided by 12, threw away the quotient and kept the remainder, 1.</p>
+  <p>You do it with weekdays too. If today is Monday, what day is it in 100 days? Nobody counts to 100.
+    You notice that 100 = 14 weeks + 2 days, ignore the 14 weeks, and answer "Wednesday".</p>
+  <p>That little habit of throwing away whole laps turns out to be the engine of modern cryptography,
+    for two reasons:</p>
+  <ul>
+    <li><strong>Remainders forget.</strong> If a clock shows 7, you have no idea whether 7, 19, 31 or
+      7&thinsp;000&thinsp;003 hours went by. A calculation that throws away information is hard to run backwards.
+      Cryptographers <em>want</em> things that are hard to run backwards.</li>
+    <li><strong>Numbers stay small.</strong> However much you compute, the answer is always somewhere on the
+      clock face. A computer working on a clock with \(n\) hours never has to store anything much bigger than \(n\).</li>
+  </ul>
+
+  <h2 id="mod">Arithmetic that wraps around</h2>
+  <p>Take 17 and a clock with 5 hours. Walk 17 steps around it: 5, 10, 15 take you back to the top
+    three times, and you have 2 steps left over. Since \(17 = 3 \cdot 5 + 2\), we write</p>
+  \[ 17 \bmod 5 = 2. \]
+  <p>That's the whole definition: <strong>\(a \bmod n\) is the remainder when you divide \(a\) by \(n\)</strong>.
+    It is always one of \(0, 1, \dots, n-1\). Mathematicians label the hours of their clocks from 0, so on
+    their 12-hour clock "12 o'clock" is called 0. It saves a lot of awkward \(+1\)s later.</p>
+  <p>Negative numbers work too. Three hours <em>before</em> midnight is 9 o'clock, so \(-3 \bmod 12 = 9\).</p>
+
+  <aside class="callout note">
+    <p><span class="label">Developer trap:</span> in JavaScript, <code>-3 % 12</code> is <code>-3</code>, not 9.
+      The <code>%</code> operator keeps the sign of the left side. That is why the code behind this site has its own
+      <code>mod()</code> function. Python's <code>%</code>, for once, does the mathematician's thing.</p>
+  </aside>
+
+  <h3>"Lands on the same hour": congruence</h3>
+  <p>17 and 2 land on the same hour of a 5-hour clock. So do 7, 12 and −3. Mathematicians say these numbers are
+    <dfn>congruent modulo 5</dfn> and write</p>
+  \[ 17 \equiv 2 \equiv -3 \pmod 5. \]
+  <p>The precise version: \(a \equiv b \pmod n\) means \(n\) divides \(a - b\). Here \(17 - 2 = 15\), which
+    5 divides. Read the triple-bar sign as "is the same hour as".</p>
+
+  <h3>Adding and multiplying on a clock</h3>
+  <p>Here's the property that makes all of this useful. Say it's 10 o'clock and you add 17 hours.
+    You can add first and wrap at the end, \(10 + 17 = 27 \equiv 3\), or wrap first, \(17 \equiv 5\), and then
+    add, \(10 + 5 = 15 \equiv 3\). Same answer. Multiplication behaves the same way: \(7 \cdot 8 = 56\), and
+    \(56 = 4 \cdot 12 + 8\), so \(7 \cdot 8 \equiv 8 \pmod{12}\).</p>
+  <p>In symbols: if \(a \equiv a'\) and \(b \equiv b'\) (same hours, say \(a' = a \bmod n\) and \(b' = b \bmod n\)), then</p>
+  \[ a + b \equiv a' + b' \pmod n \]
+  \[ a \cdot b \equiv a' \cdot b' \pmod n \]
+  <p>In words: <strong>you may wrap whenever you like</strong>. That's what keeps the numbers small. A computer
+    multiplying two hours on a clock never deals with anything bigger than \(n^2\) before wrapping it back down.</p>
+  <p>Multiplication also has a nice picture: \(4 \cdot 3\) means "start at 0 and jump 3 hours, four times".
+    Try it below.</p>
+
+  <figure class="widget" data-widget="clock-mod" data-n="12" aria-labelledby="w-clock-title">
+    <p class="widget-title" id="w-clock-title">The clock</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: on the 12-hour clock, multiply 4 by 6 and look at the hours it lands on. Then set the clock
+      to 13 hours and do the same. Also try jumping 5 at a time on a 12-hour clock; the dashed lines draw a star.</figcaption>
+  </figure>
+
+  <p>Did you spot it? On a 12-hour clock, jumping by 4 only ever lands on 0, 4 and 8. It's stuck in a little triangle
+    and two thirds of the clock are out of reach. On a 13-hour clock, jumping by 4 eventually visits
+    <em>every</em> hour. Hold on to that observation. It is the most important picture in this chapter, and it comes back
+    in lesson 4, when we try to divide.</p>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>\(a \bmod n\) is the remainder after dividing by \(n\): the hour you land on, from 0 to \(n - 1\).</li>
+      <li>\(a \equiv b \pmod n\) means "same hour": \(n\) divides \(a - b\).</li>
+      <li>While adding and multiplying you may wrap whenever you like, so the numbers never need to grow past \(n^2\).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="1" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>It's 22:00. On a 12-hour clock (hours 0 to 11), which hour does the clock show 15 hours later?</p>
+      <ol class="opts">
+        <li>1</li>
+        <li>13</li>
+        <li>3</li>
+        <li>37</li>
+      </ol>
+      <p class="explain">\(22 + 15 = 37 = 3 \cdot 12 + 1\), so the clock shows 1. 13 is the answer on a 24-hour clock
+        (\(37 \bmod 24\)), 3 is the quotient (the number of full laps), not the remainder, and 37 forgot to wrap at all.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Which of these numbers is congruent to 17 modulo 5?</p>
+      <ol class="opts">
+        <li>−3</li>
+        <li>3</li>
+        <li>15</li>
+        <li>85</li>
+      </ol>
+      <p class="explain">\(17 - (-3) = 20\), and 5 divides 20, so \(17 \equiv -3 \pmod 5\): both land on hour 2. 3 is the quotient of \(17 \div 5\), not the remainder; 15 is the whole laps you throw away; and 85 is \(17 \cdot 5\), which lands on 0.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Division on a clock · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Modular inverses: when you can divide on a clock, why prime clocks always allow it, and how to compute inverses fast.">
+  <meta property="og:title" content="Division on a clock · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Modular inverses: when you can divide on a clock, why prime clocks always allow it, and how to compute inverses fast.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="1" data-lesson="4">
+<main>
+  <h1>Division on a clock</h1>
+  <p class="lede">Adding, subtracting and multiplying work on any clock. Dividing works only on some, and that is why cryptographers love primes.</p>
+
+  <h2 id="inverses">What would dividing even mean?</h2>
+  <p>Adding, subtracting and multiplying work fine on a clock. What about dividing? \(\tfrac{1}{5}\) of an hour isn't
+    one of the hours on the clock face, so we need a different idea of what "divide" means.</p>
+  <p>Ordinary division undoes multiplication: dividing by 5 is the same as multiplying by \(\tfrac{1}{5}\), the number
+    that turns 5 into 1. So on a clock, let's look for the hour that turns 5 into 1. On the 12-hour clock:</p>
+  \[ 5 \cdot 5 = 25 = 2 \cdot 12 + 1 \equiv 1 \pmod{12}. \]
+  <p>So on a 12-hour clock, <em>5 is its own reciprocal</em>. We write \(5^{-1} \equiv 5 \pmod{12}\) and call it the
+    <dfn>modular inverse</dfn> of 5. "Dividing by 5" on this clock means "multiplying by 5". Strange, but it works.</p>
+  <p>Now try 4. The multiples of 4 on a 12-hour clock are 0, 4, 8, 0, 4, 8, … forever. It never lands on 1, so 4 has no
+    inverse mod 12. You can't divide by 4 on this clock. That's the triangle from lesson 1 coming back to bite.</p>
+  <p>The rule that sorts the two cases:</p>
+  <aside class="callout note">
+    <p><strong>\(a\) has an inverse modulo \(n\) exactly when \(\gcd(a, n) = 1\).</strong></p>
+    <p>If \(a\) and \(n\) share a factor \(d &gt; 1\), every multiple of \(a\) wraps to a multiple of \(d\), and 1 isn't one.
+      If they share nothing, some multiple of \(a\) lands on 1 (the extended-Euclid deep dive below shows you which one).</p>
+  </aside>
+  <h2 id="prime-clocks">Prime clocks always let you divide</h2>
+  <p>And now the punchline: <strong>if \(p\) is prime, every hour from 1 to \(p-1\) is coprime to \(p\)</strong>, so every
+    non-zero number has an inverse. On a prime clock you can add, subtract, multiply and divide (by anything except 0),
+    just like with ordinary fractions. Mathematicians call such a number system a <dfn>field</dfn>. Bitcoin's clock is a field.</p>
+  <p>The table below is a whole clock's multiplication table at once. Each row is one number multiplied by every hour.
+    Rows that contain a 1 have an inverse. Compare 12 with 13:</p>
+
+  <figure class="widget" data-widget="mod-table" data-n="12" aria-labelledby="w-table-title">
+    <p class="widget-title" id="w-table-title">Multiplication table mod \(n\)</p>
+    <div class="widget-host"></div>
+    <figcaption>Cells with a 1 are outlined; cells with a 0 are striped. Rows marked ✓ contain a 1, so that number has an
+      inverse. Notice how every ✓ row is a reshuffle of all the hours, each appearing exactly once, while ✗ rows repeat themselves.</figcaption>
+  </figure>
+
+  <p>On a prime clock, every row except row 0 is a perfect shuffle of the hours. On a composite clock, the rows of numbers
+    that share a factor with \(n\) collapse into repeating patterns, and they never contain a 1.
+    How do we actually <em>find</em> an inverse when \(n\) has 78 digits and the table would be larger than the universe?
+    Two classic answers follow.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: extended Euclid, or how to actually compute an inverse <span class="hint">Bézout</span></summary>
+    <div class="body">
+      <p>Euclid's algorithm can do more than find the gcd. If you keep track of how each remainder was made, you can
+        write the gcd as a combination of the two inputs. <strong>Bézout's identity</strong> says that for any \(a\) and \(n\)
+        there are whole numbers \(x\) and \(y\) (possibly negative) with</p>
+      \[ a\,x + n\,y = \gcd(a, n). \]
+      <p>If the gcd is 1, reduce that equation mod \(n\). The \(n\,y\) term is a whole number of laps, so it vanishes:
+        \(a\,x \equiv 1 \pmod n\). <strong>\(x\) is the inverse.</strong></p>
+      <p><strong>Worked example: the inverse of 7 modulo 40.</strong> First, ordinary Euclid:</p>
+      \[ \begin{aligned}
+        40 &= 5 \cdot 7 + 5 \\
+        7 &= 1 \cdot 5 + 2 \\
+        5 &= 2 \cdot 2 + 1 \\
+        2 &= 2 \cdot 1 + 0
+      \end{aligned} \]
+      <p>The gcd is 1, so an inverse exists. Now walk back up, writing each remainder in terms of the ones above it:</p>
+      \[ \begin{aligned}
+        1 &= 5 - 2 \cdot 2 \\
+          &= 5 - 2 \cdot (7 - 5) = 3 \cdot 5 - 2 \cdot 7 \\
+          &= 3 \cdot (40 - 5 \cdot 7) - 2 \cdot 7 \\
+          &= 3 \cdot 40 - 17 \cdot 7.
+      \end{aligned} \]
+      <p>So \(7 \cdot (-17) + 40 \cdot 3 = 1\), and the inverse is \(-17 \equiv 23 \pmod{40}\).
+        Check: \(7 \cdot 23 = 161 = 4 \cdot 40 + 1\). ✓</p>
+      <p>Because it rides on Euclid's algorithm (lesson 3), this takes only a few hundred steps even for 78-digit numbers. Real code doesn't walk
+        back up at the end; it carries the coefficients along on the way down. You can see exactly that in
+        <a href="../../assets/js/lib/modmath.js"><code>egcd()</code> in modmath.js</a>, the library behind every widget in this chapter.</p>
+    </div>
+  </details>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: Fermat's little theorem, and inverses by exponentiation <span class="hint">1640</span></summary>
+    <div class="body">
+      <p>Remember the powers of 3 on a 7-hour clock from lesson 2? \(3^6 \equiv 1\). Try 2: \(2^6 = 64 = 9 \cdot 7 + 1 \equiv 1\).
+        Try 5: \(5^6 = 15625 = 2232 \cdot 7 + 1 \equiv 1\). That's not a coincidence.</p>
+      <p><strong>Fermat's little theorem.</strong> If \(p\) is prime and \(a\) is not a multiple of \(p\), then</p>
+      \[ a^{p-1} \equiv 1 \pmod p. \]
+      <p><strong>Proof sketch</strong>, using the table widget's picture. Take the row of \(a\): the numbers
+        \(a \cdot 1, a \cdot 2, \dots, a \cdot (p-1)\), all mod \(p\). On a prime clock this row is a shuffle of
+        \(1, 2, \dots, p-1\). (No two entries can be equal: if \(a\,i \equiv a\,j\), then \(p\) divides \(a(i - j)\). Since \(p\) is prime
+        and doesn't divide \(a\), it must divide \(i - j\), so \(i = j\). And none of them is 0.)</p>
+      <p>A shuffle has the same product as the original, so multiply everything in the row together:</p>
+      \[ a^{p-1}\,(p-1)! \equiv (p-1)! \pmod p. \]
+      <p>\((p-1)!\) is a product of numbers coprime to \(p\), so it has an inverse, and we can cancel it from both sides.
+        What's left is \(a^{p-1} \equiv 1\). ∎</p>
+      <p><strong>Why this gives you inverses.</strong> Split off one factor of \(a\):</p>
+      \[ a \cdot a^{p-2} = a^{p-1} \equiv 1 \pmod p. \]
+      <p>So \(a^{p-2}\) <em>is</em> the inverse of \(a\), and square-and-multiply computes it in a few hundred steps.
+        Example: on a 13-hour clock, \(3^{-1} \equiv 3^{11} \equiv 9\), and indeed \(3 \cdot 9 = 27 = 2 \cdot 13 + 1\).</p>
+      <p>Bitcoin software has used both tricks. For years <code>libsecp256k1</code>, the library inside Bitcoin Core, computed
+        inverses with Fermat-style exponentiation, partly because it takes the same time for every input and so leaks nothing
+        through timing. In 2021 it switched to "safegcd", a fast constant-time cousin of extended Euclid.</p>
+      <p>One warning: the converse fails. Some composite numbers (the <em>Carmichael numbers</em>, smallest 561) also satisfy
+        \(a^{n-1} \equiv 1\) for every coprime \(a\). That's why real primality tests, like the Miller–Rabin test in
+        <code>modmath.js</code>, are a little more careful.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>\(a\) has an inverse modulo \(n\) exactly when \(\gcd(a, n) = 1\).</li>
+      <li>On a prime clock every non-zero number has an inverse, so division always works.</li>
+      <li>Extended Euclid, or Fermat's \(a^{p-2}\), computes inverses in a few hundred steps, even for 78-digit numbers.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="1" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Which of these numbers has <em>no</em> inverse modulo 15?</p>
+      <ol class="opts">
+        <li>2</li>
+        <li>7</li>
+        <li>9</li>
+        <li>14</li>
+      </ol>
+      <p class="explain">\(\gcd(9, 15) = 3\), so the multiples of 9 mod 15 are all multiples of 3 and never hit 1.
+        The others are coprime to 15: \(2 \cdot 8 = 16 \equiv 1\), \(7 \cdot 13 = 91 \equiv 1\), and
+        \(14 \equiv -1\) is its own inverse, since \(14 \cdot 14 = 196 = 13 \cdot 15 + 1\). Being even doesn't matter here;
+        only factors shared with 15 (that is, 3 or 5) do.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>What is \(3^{-1} \bmod 7\)?</p>
+      <ol class="opts">
+        <li>4</li>
+        <li>5</li>
+        <li>3</li>
+        <li>There isn't one</li>
+      </ol>
+      <p class="explain">\(3 \cdot 5 = 15 = 2 \cdot 7 + 1 \equiv 1\), so \(3^{-1} \equiv 5\). 4 is the <em>additive</em> inverse (\(3 + 4 \equiv 0\)), which undoes addition, not multiplication. 3 gives \(3 \cdot 3 = 9 \equiv 2\), not 1. And 7 is prime, so every non-zero number has an inverse.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

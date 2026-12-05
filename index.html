@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How the cryptography behind Bitcoin actually works, what quantum computers can and can't break, and how Bitcoin could protect itself. Interactive, from clock math to post-quantum.">
+  <meta property="og:title" content="Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How the cryptography actually works, for people who don't have time to learn it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script src="assets/js/theme-init.js"></script>
+  <script type="module" src="assets/js/site.js"></script>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <p class="kicker">An interactive explainer · Not financial advice</p>
+    <h1>Read This Before You Sell Your Bitcoin</h1>
+    <p class="lede">How the cryptography actually works, for people who don't have time to learn it.
+      From clock math to elliptic curves to quantum computers to the post-quantum fixes, with every step something you can poke at.</p>
+  </section>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR for the panicking</h2>
+    <ul>
+      <li>Bitcoin's <span class="t-classical">signatures</span> (elliptic curves) <em>would</em> be broken by a large enough quantum computer running <span class="t-quantum">Shor's algorithm</span>. That part of the fear is real.</li>
+      <li>No machine today is remotely close. Recent estimates say roughly a thousand-plus <em>error-corrected</em> qubits. The largest elliptic-curve key ever broken on real quantum hardware is 15 bits; Bitcoin uses 256.</li>
+      <li>Bitcoin's <em>hashing</em> (mining, addresses) is only mildly dented by quantum computers. The fix for signatures, <span class="t-pq">post-quantum signatures</span>, exists. The hard part is migrating millions of coins without breaking anything.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> the threat isn't "tonight", but it isn't fiction either. Whether coins whose public keys are already exposed are at risk sooner is exactly what this site teaches you to judge for yourself.</p>
+  </section>
+
+  <h2>How to read this</h2>
+  <p>Each chapter has three layers, so you can stop at whichever depth you like:</p>
+  <ol>
+    <li><strong>TL;DR box</strong> at the top. Read only those and you'll still get the whole story.</li>
+    <li><strong>The main text</strong> with interactive widgets. High-school algebra is enough.</li>
+    <li><strong>🔬 Deep dives</strong>: collapsible boxes with proofs, complexity theory and the gnarly details.</li>
+  </ol>
+  <p>Your progress is stored only in your own browser. No accounts, no trackers.</p>
+
+  <h2>The chapters</h2>
+  <p>The colour tells you where you are: <span class="t-classical">blue = classical crypto</span>,
+    <span class="t-quantum">purple = quantum</span>, <span class="t-pq">green = post-quantum</span>,
+    <span class="t-danger">red = broken</span>.</p>
+  <ul class="chapter-grid" id="chapter-grid"><li>Loading chapters… (needs JavaScript)</li></ul>
+</main>
+</body>
+</html>

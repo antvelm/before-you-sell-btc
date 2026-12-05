@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The 2^256 clock · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Bitcoin's secp256k1 prime p = 2^256 − 2^32 − 977 in full, and how every later chapter runs on this arithmetic.">
+  <meta property="og:title" content="The 2^256 clock · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Bitcoin's secp256k1 prime p = 2^256 − 2^32 − 977 in full, and how every later chapter runs on this arithmetic.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="1" data-lesson="5">
+<main>
+  <h1>The 2<sup>256</sup> clock</h1>
+  <p class="lede">Every clock so far was small enough to draw. Bitcoin's has a 78-digit number of hours.</p>
+
+  <h2 id="bitcoin">Meet \(p\)</h2>
+  <p>Everything so far used clocks you could draw. Bitcoin's main clock (the field that its curve, <code>secp256k1</code>, lives on) has this many hours:</p>
+  \[ p = 2^{256} - 2^{32} - 977 \]
+  <p class="readout big-number">115 792 089 237 316 195 423 570 985 008 687 907 853 269 984 665 640 564 039 457 584 007 908 834 671 663</p>
+  <p>That's a 78-digit prime. For scale, it's within a factor of about a thousand of the estimated number of atoms in the
+    observable universe. And it isn't just big; it's carefully shaped. Because it sits just below \(2^{256}\), wrapping
+    is cheap for a computer: \(2^{256} \equiv 2^{32} + 977 \pmod p\), so any bits that spill over the top can be folded
+    back down with one small multiplication. Paste this into your browser's console to see for yourself:</p>
+<pre class="readout"><code>const p = 2n ** 256n - 2n ** 32n - 977n;
+p.toString().length    // 78 digits
+(2n ** 256n) % p       // 4294968273n, which is 2^32 + 977</code></pre>
+  <p>Here's where this chapter's arithmetic shows up later:</p>
+  <ul>
+    <li><strong>Your private key</strong> is a random whole number from 1 up to a 78-digit limit \(n\)
+      (another prime, slightly below \(p\); chapter 6 explains where it comes from).</li>
+    <li><strong>Your public key</strong> is a point whose two coordinates are hours on this \(p\)-hour clock, computed from
+      your private key with a cousin of square-and-multiply. Running that backwards is the discrete-log problem again
+      (chapters 5 and 6).</li>
+    <li><strong>Signatures</strong> (chapter 7) use both clocks: some point arithmetic mod \(p\), plus a handful of additions, multiplications and one inverse mod \(n\).</li>
+  </ul>
+  <p>Every one of those operations is something you did on a small clock in the last four lessons. Same rules, just a clock with
+    about \(2^{256}\) hours. When we get to quantum computers, the question will be exactly this: which of these
+    "easy one way, hard the other" calculations stop being hard?</p>
+
+  <h2 id="recap">The whole chapter in five lines</h2>
+  <ol>
+    <li><a href="01-remainders.html">Remainders and the clock</a>: \(a \bmod n\) is the hour you land on, and you may wrap whenever you like.</li>
+    <li><a href="02-fast-powers.html">Fast powers, slow logs</a>: \(3^x \bmod p\) takes a few hundred multiplications; getting \(x\) back seems to need guessing.</li>
+    <li><a href="03-primes-and-gcd.html">Primes and the GCD</a>: Euclid finds shared factors in a handful of steps, without factoring anything.</li>
+    <li><a href="04-division-on-a-clock.html">Division on a clock</a>: an inverse exists exactly when the gcd is 1, so on a prime clock you can always divide.</li>
+    <li>The \(2^{256}\) clock: Bitcoin runs all of the above on a clock with a 78-digit prime number of hours.</li>
+  </ol>
+  <p>Next up: hash functions, a different kind of "easy one way, hard the other", with no clock in sight.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: "groups" in one page <span class="hint">vocabulary for later chapters</span></summary>
+    <div class="body">
+      <p>Later chapters use the word <dfn>group</dfn> a lot. It sounds fancy, but you already know three of them.
+        A group is a set of things plus one way of combining two of them, with four rules:</p>
+      <ol>
+        <li><strong>Closed:</strong> combining two members gives a member.</li>
+        <li><strong>Associative:</strong> \((a \ast b) \ast c = a \ast (b \ast c)\), so brackets don't matter.</li>
+        <li><strong>Identity:</strong> there's a do-nothing element \(e\) with \(a \ast e = a\).</li>
+        <li><strong>Inverses:</strong> every \(a\) has an undo, \(a^{-1}\), with \(a \ast a^{-1} = e\).</li>
+      </ol>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Group</th><th scope="col">Using</th><th scope="col">Identity</th><th scope="col">Inverse of \(a\)</th></tr></thead>
+          <tbody>
+            <tr><td>Hours \(0 \dots n-1\)</td><td>\(+\) mod \(n\)</td><td>0</td><td>\(n - a\)</td></tr>
+            <tr><td>Hours \(1 \dots p-1\), \(p\) prime</td><td>\(\times\) mod \(p\)</td><td>1</td><td>\(a^{p-2}\)</td></tr>
+            <tr><td>Points on Bitcoin's curve</td><td>"point addition" (chapter 6)</td><td>the "point at infinity"</td><td>mirror the point</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Two more words you'll meet. The <dfn>order</dfn> of an element is how many times you combine it with itself before
+        you're back at the identity: 3 has order 6 mod 7, because \(3^6 \equiv 1\) and no smaller power is.
+        An element whose powers reach <em>every</em> member is a <dfn>generator</dfn>, and a group that has one is
+        <dfn>cyclic</dfn>. 3 generates all of \(1, \dots, 6\) mod 7. Bitcoin's curve has a famous generator point called
+        \(G\), and its order is the 78-digit \(n\) your private key is chosen below.</p>
+      <p>Why bother with the abstraction? Because the discrete-log problem, and Shor's quantum attack on it, only care about
+        these four rules. Prove something about groups once, and it applies to clocks and curves alike.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Bitcoin's field prime is \(p = 2^{256} - 2^{32} - 977\), a 78-digit prime shaped so that wrapping is cheap.</li>
+      <li>Keys, signatures and addresses are built from this chapter's operations, \(+\), \(\times\), powers and inverses, on that clock and on a second 78-digit prime clock, \(n\).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="1" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Why is Bitcoin's prime \(p = 2^{256} - 2^{32} - 977\) so close to \(2^{256}\)?</p>
+      <ol class="opts">
+        <li>Only primes near a power of 2 give every number an inverse.</li>
+        <li>Wrapping is cheap: anything that spills over \(2^{256}\) folds back down with one small multiplication.</li>
+        <li>\(2^{256}\) is prime, and \(p\) is its nearest prime neighbour.</li>
+        <li>It makes the discrete log harder than with any other 256-bit prime.</li>
+      </ol>
+      <p class="explain">Because \(2^{256} \equiv 2^{32} + 977 \pmod p\), overflow folds back cheaply, so the arithmetic is fast. Every prime gives every non-zero number an inverse; \(2^{256}\) is 2 multiplied by itself, so it's as far from prime as it gets; and the special shape is about speed. The security comes from the size of the numbers and from the elliptic curve built on top (chapter 6).</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>On Bitcoin's \(p\)-hour clock, which non-zero numbers have an inverse?</p>
+      <ol class="opts">
+        <li>Only the odd ones</li>
+        <li>Only numbers below \(2^{128}\)</li>
+        <li>All of them</li>
+        <li>None: inverses only exist on small clocks</li>
+      </ol>
+      <p class="explain">\(p\) is prime, so every number from 1 to \(p - 1\) is coprime to it and has an inverse. Extended Euclid or Fermat's \(a^{p-2}\) finds it in a few hundred steps. Being odd only matters when the modulus is even, and the size of the number doesn't matter at all.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

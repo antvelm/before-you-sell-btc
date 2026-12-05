@@ -1,0 +1,32 @@
+name: test-and-release
+
+# Every push to main runs the test suite. Only if it passes is the `live` branch
+# fast-forwarded to that commit; the web server pulls `live`, so a red build never ships.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax-check every JS module
+        run: find assets tools tests -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Unit tests (official test vectors)
+        run: npm test
+      - name: Check internal links
+        run: node tools/check-links.js
+      - name: Promote to live
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: git push origin HEAD:refs/heads/live

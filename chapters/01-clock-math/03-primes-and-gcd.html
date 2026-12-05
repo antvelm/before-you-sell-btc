@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primes and the GCD · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Primes, the greatest common divisor, and Euclid's 2300-year-old algorithm, drawn as a rectangle cut into squares.">
+  <meta property="og:title" content="Primes and the GCD · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Primes, the greatest common divisor, and Euclid's 2300-year-old algorithm, drawn as a rectangle cut into squares.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="1" data-lesson="3">
+<main>
+  <h1>Primes and the GCD</h1>
+  <p class="lede">A clock's blind spots come from shared factors. Euclid found a way to spot them that never factors anything.</p>
+
+  <h2 id="primes">The atoms of multiplication</h2>
+  <p>A <dfn>prime</dfn> is a whole number bigger than 1 that only 1 and itself divide: 2, 3, 5, 7, 11, 13, 17, …
+    Every other number breaks apart into primes in exactly one way, like \(12 = 2 \cdot 2 \cdot 3\) or
+    \(1071 = 3 \cdot 3 \cdot 7 \cdot 17\). Primes are the atoms of multiplication.</p>
+  <p>Clocks whose number of hours is prime behave beautifully, and clocks with a composite number of hours have weird
+    blind spots. You met one in lesson 1: on the 12-hour clock, jumps of 4 couldn't reach most hours. Here's another:
+    \(3 \cdot 4 = 12 \equiv 0 \pmod{12}\). Two non-zero numbers multiply to zero! On a prime clock that can never happen.</p>
+  <p>The blind spots come from shared factors, so we need a quick way to find them.</p>
+
+  <h2 id="gcd">Greatest common divisor</h2>
+  <p>The <dfn>greatest common divisor</dfn> \(\gcd(a, b)\) is the biggest number that divides both \(a\) and \(b\).
+    \(\gcd(12, 18) = 6\), \(\gcd(4, 12) = 4\), and \(\gcd(5, 12) = 1\). When the gcd is 1, the numbers share no
+    factor at all, and we call them <dfn>coprime</dfn>.</p>
+  <p>For small numbers you can factor both and compare. For 78-digit numbers, factoring is hopeless (hold that thought
+    until the RSA chapter). Luckily, around 300&nbsp;BC Euclid wrote down a method that never factors anything:</p>
+  \[ \begin{gathered} \gcd(a, b) = \gcd(b,\; a \bmod b), \\ \gcd(a, 0) = a. \end{gathered} \]
+  <p>Why is that allowed? Anything that divides both \(a\) and \(b\) also divides \(a - b\), \(a - 2b\), and so on,
+    including the remainder \(a \bmod b\). So swapping \(a\) for the remainder doesn't change which numbers divide both.
+    Let's try \(\gcd(1071, 462)\):</p>
+  \[ \begin{aligned}
+    1071 &= 2 \cdot 462 + 147 \\
+    462 &= 3 \cdot 147 + 21 \\
+    147 &= 7 \cdot 21 + 0
+  \end{aligned} \]
+  <p>The remainder hit 0, so the last divisor is the answer: \(\gcd(1071, 462) = 21\). Three lines, no factoring.</p>
+  <p>There's a lovely picture hiding in there. Take a 1071 × 462 rectangle and cut off the biggest squares you can.
+    Two 462-squares fit, leaving a 147-wide strip. Cut that strip into squares, and so on. The last square size,
+    the one that tiles its leftover perfectly, is the gcd.</p>
+
+  <figure class="widget" data-widget="euclid" aria-labelledby="w-euclid-title">
+    <p class="widget-title" id="w-euclid-title">Euclid's algorithm, as squares</p>
+    <div class="widget-host"></div>
+    <figcaption>Each line of the algorithm cuts squares off the rectangle. The number of squares cut is the quotient \(q\);
+      the strip left over is the remainder. Try the Fibonacci preset for the slowest case there is.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why Euclid finishes so fast <span class="hint">Lamé, 1844</span></summary>
+    <div class="body">
+      <p>Each step of Euclid's algorithm shrinks the numbers, so it must stop eventually. But "eventually" isn't good
+        enough when the numbers have 78 digits. How fast is it?</p>
+      <p><strong>The quick argument: the remainder at least halves every two steps.</strong> Look at three consecutive
+        values \(r_i > r_{i+1} > r_{i+2}\), where \(r_{i+2} = r_i \bmod r_{i+1}\).</p>
+      <ul>
+        <li>If \(r_{i+1} \le r_i / 2\), then \(r_{i+2} &lt; r_{i+1} \le r_i / 2\).</li>
+        <li>If \(r_{i+1} &gt; r_i / 2\), then \(r_{i+1}\) fits into \(r_i\) only once, so
+          \(r_{i+2} = r_i - r_{i+1} &lt; r_i / 2\).</li>
+      </ul>
+      <p>Either way, two steps at least halve the number. So a 256-bit input needs at most about \(2 \cdot 256 = 512\) steps.</p>
+      <p><strong>The sharp answer: Fibonacci is the worst case.</strong> The slowest possible inputs are consecutive
+        Fibonacci numbers (1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, …), because every quotient is 1 and the remainders shrink as
+        slowly as they possibly can:</p>
+      \[ \begin{aligned}
+        89 &= 1 \cdot 55 + 34 \\
+        55 &= 1 \cdot 34 + 21 \\
+        34 &= 1 \cdot 21 + 13 \\
+           &\;\;\vdots
+      \end{aligned} \]
+      <p>Run backwards, Euclid's steps say: if the algorithm takes \(k\) steps, the smaller input is at least the
+        \((k+1)\)-th Fibonacci number. Fibonacci numbers grow like \(\varphi^k\), where \(\varphi = \frac{1+\sqrt5}{2} \approx 1.618\)
+        is the golden ratio. Turn that around and you get <strong>Lamé's theorem</strong> (1844), often called the first
+        result in computational complexity theory:</p>
+      \[ \text{steps} \;\le\; 5d, \]
+      <p>where \(d\) is the number of decimal digits of the smaller input.</p>
+      <p>The 5 comes from \(\log_\varphi 10 \approx 4.79\). For Bitcoin-sized numbers this means at most about 370 steps.
+        A blink.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A prime is divisible only by 1 and itself. Factors that a number shares with the clock size cause that clock's blind spots.</li>
+      <li>Euclid's algorithm, \(\gcd(a, b) = \gcd(b, a \bmod b)\), finds the gcd without factoring, in at most about 5 steps per decimal digit.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="1" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>What is \(\gcd(84, 36)\)?</p>
+      <ol class="opts">
+        <li>6</li>
+        <li>12</li>
+        <li>4</li>
+        <li>2</li>
+      </ol>
+      <p class="explain">Euclid: \(84 = 2 \cdot 36 + 12\), then \(36 = 3 \cdot 12 + 0\), so the gcd is 12. 6, 4 and 2 also divide both numbers, but they aren't the <em>greatest</em>.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>Which inputs make Euclid's algorithm take the most steps for numbers of their size?</p>
+      <ol class="opts">
+        <li>Two large primes</li>
+        <li>Two consecutive Fibonacci numbers</li>
+        <li>A number and its double</li>
+        <li>Two powers of 2</li>
+      </ol>
+      <p class="explain">Consecutive Fibonacci numbers make every quotient 1, so the remainders shrink as slowly as possible: 89 and 55 take 9 steps. Two primes can finish quickly (\(\gcd(101, 7)\) takes 3 steps), and a number and its double, or two powers of 2, finish in a single step, because the smaller divides the larger.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

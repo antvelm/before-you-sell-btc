@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fast powers, slow logs · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Square-and-multiply computes huge modular powers in microseconds; recovering the exponent seems to need guessing.">
+  <meta property="og:title" content="Fast powers, slow logs · Chapter 1: Clock math · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Square-and-multiply computes huge modular powers in microseconds; recovering the exponent seems to need guessing.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="1" data-lesson="2">
+<main>
+  <h1>Fast powers, slow logs</h1>
+  <p class="lede">Some calculations are a sprint one way and a marathon the other. Cryptography lives in that gap.</p>
+
+  <h2 id="one-way">Easy one way, hard the other</h2>
+  <p>Now let's raise numbers to powers on a clock. Here are the powers of 3 on a 7-hour clock:</p>
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden" style="position:absolute;left:-999px">Powers of 3 modulo 7</caption>
+      <thead><tr><th scope="row">\(x\)</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead>
+      <tbody><tr><th scope="row">\(3^x \bmod 7\)</th><td>3</td><td>2</td><td>6</td><td>4</td><td>5</td><td>1</td><td>3</td></tr></tbody>
+    </table>
+  </div>
+  <p>The answers hop around without an obvious pattern, visit every non-zero hour exactly once, and then start over.
+    On a 7-hour clock you can spot the cycle by eye. On a clock with a 78-digit number of hours, the sequence looks like pure noise.</p>
+
+  <h3>The easy direction: square-and-multiply</h3>
+  <p>Suppose you want \(3^{x} \bmod p\) where \(x\) has 77 digits. Multiplying by 3 over and over would take \(x\) steps,
+    which is more steps than there are atoms in the Earth. Nobody does that. Instead, you write \(x\) in binary and read
+    its bits from left to right, starting from 1:</p>
+  <ul>
+    <li>every bit: <strong>square</strong> what you have (that doubles the exponent),</li>
+    <li>if the bit is 1: also <strong>multiply</strong> by 3 (that adds one to the exponent).</li>
+  </ul>
+  <p>For \(3^{13} \bmod 7\), with \(13 = 1101_2\), the exponent grows like this:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Bit</th><th scope="col">Square</th><th scope="col">Multiply by 3?</th><th scope="col">Exponent so far</th><th scope="col">Value mod 7</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>(start)</td><td>yes</td><td>1</td><td>3</td></tr>
+        <tr><td>1</td><td>\(3^2 = 9 \equiv 2\)</td><td>yes: \(2 \cdot 3 = 6\)</td><td>3</td><td>6</td></tr>
+        <tr><td>0</td><td>\(6^2 = 36 \equiv 1\)</td><td>no</td><td>6</td><td>1</td></tr>
+        <tr><td>1</td><td>\(1^2 = 1\)</td><td>yes: \(1 \cdot 3 = 3\)</td><td>13</td><td>3</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Four bits, five multiplications, done: \(3^{13} \equiv 3 \pmod 7\). The magic is that the number of steps grows
+    with the number of <em>digits</em> of \(x\), not with \(x\) itself. A 256-bit exponent needs at most about
+    <strong>510 multiplications</strong>. Your phone does that in well under a millisecond.</p>
+
+  <h3>The hard direction: getting \(x\) back</h3>
+  <p>Now flip it around. I tell you \(p\), I tell you the base is 3, and I tell you that \(3^x \bmod p\) came out
+    as some particular hour. What was \(x\)?</p>
+  <p>Square-and-multiply can't help you: it needs \(x\) to get started. Because remainders forget, the answer gives no
+    hint whether \(x\) was small or large. The obvious method is to try \(x = 1, 2, 3, \dots\) until something matches.
+    For a clock the size of Bitcoin's, that's up to \(2^{256}\) guesses.</p>
+  <p>This is called the <dfn>discrete logarithm problem</dfn>, and it gets a whole chapter of its own (chapter 5).
+    For now, just feel the asymmetry with your own hands:</p>
+
+  <figure class="widget" data-widget="square-multiply" aria-labelledby="w-sqm-title">
+    <p class="widget-title" id="w-sqm-title">The race: square-and-multiply vs. guessing</p>
+    <div class="widget-host"></div>
+    <figcaption>Both sides do one multiplication per tick. The left side knows \(x\) and computes forward. The right side
+      only sees the answer and tries exponents one by one. Change \(x\) and watch which side cares.</figcaption>
+  </figure>
+
+  <aside class="callout note">
+    <p><span class="label">Honesty corner:</span> "just guess" is not the best attack. For plain numbers mod \(p\),
+      mathematicians have found clever shortcuts (the "index calculus" family), which is why systems that use plain
+      mod-\(p\) powers need primes with 2048 bits or more. Bitcoin sidesteps those shortcuts by doing its
+      "exponentiation" on an elliptic curve instead (chapter 6), where the best known
+      <span class="t-classical">classical</span> attack on a 256-bit key still takes about \(2^{128}\) steps.
+      That's still hopeless for ordinary computers. A large <span class="t-quantum">quantum</span> computer is another
+      story, and the reason this site exists. We'll get there in chapter 10.</p>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Square-and-multiply computes \(g^x \bmod p\) with about two multiplications per bit of \(x\): roughly 510 for a 256-bit \(x\).</li>
+      <li>Getting \(x\) back from the answer, the discrete logarithm, has no comparable shortcut. Naive guessing needs up to \(2^{256}\) tries at Bitcoin size.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="1" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>\(x\) is a 256-bit number. Roughly how many multiplications does square-and-multiply need, at most, to compute
+        \(3^x \bmod p\)?</p>
+      <ol class="opts">
+        <li>About \(2^{256}\)</li>
+        <li>About 512</li>
+        <li>About \(2^{128}\)</li>
+        <li>About \(256 \times 256 = 65\,536\)</li>
+      </ol>
+      <p class="explain">One squaring per bit, plus at most one extra multiplication per bit: at most about \(2 \times 256\).
+        \(2^{256}\) is what multiplying by 3 over and over would cost, and roughly what <em>guessing</em> \(x\) back costs.
+        \(2^{128}\) is the price of the best known classical attack on the reverse direction for Bitcoin's curve: still hopeless.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>You're told \(y = 3^x \bmod p\), but not \(x\). Why can't you simply run square-and-multiply backwards?</p>
+      <ol class="opts">
+        <li>It only works when \(p\) is prime.</li>
+        <li>It needs the bits of \(x\) to decide when to multiply, and those bits are exactly what you're missing.</li>
+        <li>It's too slow for 256-bit numbers.</li>
+        <li>Running it backwards works, but it gives thousands of possible answers.</li>
+      </ol>
+      <p class="explain">Square-and-multiply reads the bits of \(x\) to choose between "square" and "square and multiply". Without \(x\) there is nothing to read, and nobody knows a step-by-step way back: that is the discrete logarithm problem. It works for any modulus, it's fast (about 510 multiplications at 256 bits), and the trouble isn't too many answers but no route back at all.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
