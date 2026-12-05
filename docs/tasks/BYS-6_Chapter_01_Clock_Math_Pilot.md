@@ -24,6 +24,7 @@ A reader learns modular arithmetic, gcd, inverses and fast exponentiation, and s
 
 - 2026-12-05: Single-page draft and 4 widgets written by a sub-agent. QA was done in Chrome and headless Chrome: light/dark, 360/375/1100 px, reduced motion, keyboard on the table, 0 console errors, 210 KaTeX formulas with 0 errors.
 - 2026-12-05: The owner asked for short lessons instead of one long page. The shell now supports lessons. The sub-agent split the page into `chapters/01-clock-math/index.html` + 5 lessons (950–1,500 words each, 2 quiz questions each, 10 questions in total) and re-ran QA on all 6 pages (headless Chrome via CDP, 375 and 1100 px, light and dark, keyboard path, quiz persistence across reloads).
-- Known minor issues: the final gcd squares in Euclid are too small to read; the mod table's numbers are tiny at n ≥ 24 on 360 px; the table is an SVG with role="img", not an ARIA grid; no real screen-reader or touch-device test yet.
+- Known minor issues: the mod table's numbers are tiny at n ≥ 24 on 360 px; the table is an SVG with role="img", not an ARIA grid; no real screen-reader or touch-device test yet.
 - 2026-12-05: **To try:** read the overview and lessons 1–5 on your phone and desktop; check that the tone, depth and length per lesson feel right, and that the widgets make sense without the text around them.
 - Open minor issues: the groups table on lesson 5 scrolls 10 px inside its wrapper at 375 px.
+- 2026-12-05: Euclid widget: added a magnified close-up panel that appears when the strip being cut is tiny in the full drawing (e.g. ×7.3 on the final 147 × 21 strip for 1071 & 462), labelling every square. Checked by screenshot at 800 px light and 375 px dark.

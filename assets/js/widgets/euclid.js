@@ -11,6 +11,8 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const STYLE_ID = 'w-euclid-style';
 const MAX = 1_000_000_000;
 const MAX_DRAWN_SQUARES = 60; // more than this in one step are drawn as a single hatched strip
+const ZOOM_THRESHOLD = 2.5; // show the close-up when the current strip would be ≥2.5× bigger in it
+const ZOOM_MAX_PX = 288;    // matches .zoom svg max-height (18rem)
 const PRESETS = [
   { a: 1071, b: 462, label: '1071 & 462' },
   { a: 89, b: 55, label: 'Fibonacci 89 & 55 (worst case)' },
@@ -39,6 +41,11 @@ const CSS = `
 .w-euclid .controls input[type="number"] { width: 8.5rem; }
 .w-euclid .presets .btn { font-weight: 500; font-size: .9rem; min-height: 2.75rem; padding: .25rem .7rem; }
 .w-euclid .warn { color: var(--c-danger); font-size: .9rem; margin: .25rem 0; }
+.w-euclid .zoom { margin-top: .75rem; border-top: 1px dashed var(--border); padding-top: .5rem; }
+.w-euclid .zoom[hidden] { display: none; }
+.w-euclid .zoom-cap { font-size: .9rem; color: var(--fg-muted); margin: 0; }
+.w-euclid .zoom-cap strong { color: var(--fg); }
+.w-euclid .zoom svg { max-height: 18rem; }
 `;
 
 let uid = 0;
@@ -58,6 +65,23 @@ function svg(tag, attrs = {}) {
   const e = document.createElementNS(SVGNS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   return e;
+}
+
+let panelUid = 0;
+/** One SVG drawing surface with its own hatch/dot patterns (pattern ids must be unique per page). */
+function makePanel(idBase) {
+  idBase = `${idBase}-${++panelUid}`;
+  const svgEl = svg('svg', { role: 'img', 'aria-labelledby': `${idBase}-t`, preserveAspectRatio: 'xMidYMid meet' });
+  const title = svg('title', { id: `${idBase}-t` });
+  const defs = svg('defs');
+  const hatch = svg('pattern', { id: `${idBase}-hatch`, patternUnits: 'userSpaceOnUse', width: 8, height: 8, patternTransform: 'rotate(45)' });
+  hatch.append(svg('line', { class: 'hatch-line', x1: 0, y1: 0, x2: 0, y2: 8 }));
+  const dots = svg('pattern', { id: `${idBase}-dots`, patternUnits: 'userSpaceOnUse', width: 7, height: 7 });
+  dots.append(svg('circle', { class: 'dots-fill', cx: 3.5, cy: 3.5, r: 1.3 }));
+  defs.append(hatch, dots);
+  const g = svg('g');
+  svgEl.append(title, defs, g);
+  return { svgEl, title, hatch, dots, g, idBase };
 }
 
 /**
@@ -102,21 +126,17 @@ export function mount(host, opts = {}) {
   const row2 = el('div', { class: 'controls presets', role: 'group', 'aria-label': 'Example pairs' },
     el('span', { text: 'Try:' }), ...presetBtns);
 
-  const svgEl = svg('svg', { role: 'img', 'aria-labelledby': `${id}-svgt`, preserveAspectRatio: 'xMidYMid meet' });
-  const title = svg('title', { id: `${id}-svgt` });
-  const defs = svg('defs');
-  const hatch = svg('pattern', { id: `${id}-hatch`, patternUnits: 'userSpaceOnUse', width: 8, height: 8, patternTransform: 'rotate(45)' });
-  hatch.append(svg('line', { class: 'hatch-line', x1: 0, y1: 0, x2: 0, y2: 8 }));
-  const dots = svg('pattern', { id: `${id}-dots`, patternUnits: 'userSpaceOnUse', width: 7, height: 7 });
-  dots.append(svg('circle', { class: 'dots-fill', cx: 3.5, cy: 3.5, r: 1.3 }));
-  defs.append(hatch, dots);
-  const drawG = svg('g');
-  svgEl.append(title, defs, drawG);
+  const main = makePanel(`${id}-main`);
+  const zoom = makePanel(`${id}-zoom`);
+  const svgEl = main.svgEl;
+  const zoomCap = el('p', { class: 'zoom-cap', 'aria-hidden': 'true' });
+  const zoomWrap = el('div', { class: 'zoom' }, zoomCap, zoom.svgEl);
+  zoomWrap.hidden = true;
 
   const stepsList = el('ol', { class: 'steps', 'aria-label': 'Steps so far' });
   const meta = el('p', { class: 'meta' });
   const readout = el('p', { class: 'readout', 'aria-live': 'polite' });
-  host.append(el('div', { class: 'w-euclid' }, row1, row2, warn, svgEl, stepsList, meta, readout));
+  host.append(el('div', { class: 'w-euclid' }, row1, row2, warn, svgEl, zoomWrap, stepsList, meta, readout));
 
   let S = null;
   let timer = null;
@@ -137,27 +157,26 @@ export function mount(host, opts = {}) {
     readout.textContent = `A ${fmt(a)} × ${fmt(b)} rectangle. Press Next step to cut off the biggest squares that fit.`;
   }
 
-  function draw() {
-    drawG.replaceChildren();
-    stepsList.replaceChildren();
-    stepBtn.disabled = allBtn.disabled = !S || S.shown >= (S?.steps.length ?? 0);
-    if (!S) { meta.textContent = ''; svgEl.removeAttribute('viewBox'); return; }
+  /**
+   * Draw every square cut so far into a panel, framed on `view` (a region of the rectangle).
+   * Returns pixels per rectangle unit. `labelAll` labels every square, not just each step's first.
+   */
+  function paintPanel(P, view, cw, maxH, labelAll) {
     const { a, b, steps, geo, shown } = S;
-    // Pad the viewBox a little so outlines aren't clipped; keep very thin rectangles visible.
-    const pad = a * 0.01;
-    const vbH = Math.max(b, a / 12);
-    svgEl.setAttribute('viewBox', `${-pad} ${-pad} ${a + 2 * pad} ${vbH + 2 * pad}`);
-    const pxPerUnit = (svgEl.clientWidth || 600) / (a + 2 * pad);
+    P.g.replaceChildren();
+    const pad = Math.max(view.w, view.h) * 0.02;
+    P.svgEl.setAttribute('viewBox', `${view.x - pad} ${view.y - pad} ${view.w + 2 * pad} ${view.h + 2 * pad}`);
+    const ppu = Math.min(cw / (view.w + 2 * pad), maxH / (view.h + 2 * pad));
     const ns = { 'vector-effect': 'non-scaling-stroke' };
     // Patterns live in rectangle units; size them so they look the same on screen at any scale.
-    const u = 1 / pxPerUnit;
-    hatch.setAttribute('width', 8 * u); hatch.setAttribute('height', 8 * u);
-    hatch.firstChild.setAttribute('y2', 8 * u);
-    hatch.firstChild.style.strokeWidth = `${1.2 * u}`;
-    dots.setAttribute('width', 7 * u); dots.setAttribute('height', 7 * u);
-    for (const [k, v] of [['cx', 3.5], ['cy', 3.5], ['r', 1.3]]) dots.firstChild.setAttribute(k, v * u);
+    const u = 1 / ppu;
+    P.hatch.setAttribute('width', 8 * u); P.hatch.setAttribute('height', 8 * u);
+    P.hatch.firstChild.setAttribute('y2', 8 * u);
+    P.hatch.firstChild.style.strokeWidth = `${1.2 * u}`;
+    P.dots.setAttribute('width', 7 * u); P.dots.setAttribute('height', 7 * u);
+    for (const [k, v] of [['cx', 3.5], ['cy', 3.5], ['r', 1.3]]) P.dots.firstChild.setAttribute(k, v * u);
 
-    drawG.append(svg('rect', { class: 'outer', x: 0, y: 0, width: a, height: b, ...ns }));
+    P.g.append(svg('rect', { class: 'outer', x: 0, y: 0, width: a, height: b, ...ns }));
     for (let i = 0; i < shown; i++) {
       const g = geo[i];
       const isFinal = i === steps.length - 1;
@@ -167,46 +186,80 @@ export function mount(host, opts = {}) {
         const r = g.horizontal
           ? { x: g.strip.x, y: g.strip.y, width: len, height: g.side }
           : { x: g.strip.x, y: g.strip.y, width: g.side, height: len };
-        drawG.append(svg('rect', { class: cls, ...r, ...ns }));
-        drawG.append(svg('rect', { ...r, fill: `url(#${id}-hatch)` }));
+        P.g.append(svg('rect', { class: cls, ...r, ...ns }));
+        P.g.append(svg('rect', { ...r, fill: `url(#${P.idBase}-hatch)` }));
       } else {
         for (const sq of g.squares) {
-          drawG.append(svg('rect', { class: cls, x: sq.x, y: sq.y, width: sq.s, height: sq.s, ...ns }));
+          P.g.append(svg('rect', { class: cls, x: sq.x, y: sq.y, width: sq.s, height: sq.s, ...ns }));
           // Patterns as well as colour: even steps hatched, the final (gcd) step dotted.
-          if (isFinal) drawG.append(svg('rect', { x: sq.x, y: sq.y, width: sq.s, height: sq.s, fill: `url(#${id}-dots)` }));
-          else if (i % 2) drawG.append(svg('rect', { x: sq.x, y: sq.y, width: sq.s, height: sq.s, fill: `url(#${id}-hatch)` }));
+          if (isFinal) P.g.append(svg('rect', { x: sq.x, y: sq.y, width: sq.s, height: sq.s, fill: `url(#${P.idBase}-dots)` }));
+          else if (i % 2) P.g.append(svg('rect', { x: sq.x, y: sq.y, width: sq.s, height: sq.s, fill: `url(#${P.idBase}-hatch)` }));
         }
       }
-      // label the first square of the step if it's big enough on screen
-      const first = g.squares[0];
-      const sidePx = g.side * pxPerUnit;
-      if (first) {
-        // Pick the most informative text that fits: monospace glyphs are ~0.62em wide.
-        const options = isFinal ? [`gcd ${fmt(g.side)}`, fmt(g.side)] : [`${g.q}×${fmt(g.side)}`, fmt(g.side)];
+      // Label squares that are big enough on screen: the first one of each step with "q×side"
+      // (or "gcd"), and in the zoom view the others with their side length.
+      const sidePx = g.side * ppu;
+      const labelled = labelAll && g.q <= MAX_DRAWN_SQUARES ? g.squares : g.squares.slice(0, 1);
+      labelled.forEach((sq, j) => {
+        const options = j > 0 ? [fmt(g.side)]
+          : isFinal ? [`gcd ${fmt(g.side)}`, fmt(g.side)] : [`${g.q}×${fmt(g.side)}`, fmt(g.side)];
         for (const text of options) {
           const fontPx = Math.min(16, sidePx * 0.55, (sidePx * 0.85) / (text.length * 0.62));
           if (fontPx >= 9) {
-            const t = svg('text', { class: 'lbl', x: first.x + g.side / 2, y: first.y + g.side / 2, 'font-size': fontPx / pxPerUnit });
+            const t = svg('text', { class: 'lbl', x: sq.x + g.side / 2, y: sq.y + g.side / 2, 'font-size': fontPx / ppu });
             t.textContent = text;
-            drawG.append(t);
+            P.g.append(t);
             break;
           }
         }
+      });
+    }
+    if (shown > 0) {
+      const st = geo[shown - 1].strip;
+      P.g.append(svg('rect', { class: 'cur-outline', x: st.x, y: st.y, width: st.w, height: st.h, ...ns }));
+    }
+    return ppu;
+  }
+
+  function draw() {
+    stepsList.replaceChildren();
+    stepBtn.disabled = allBtn.disabled = !S || S.shown >= (S?.steps.length ?? 0);
+    if (!S) {
+      main.g.replaceChildren(); zoom.g.replaceChildren(); zoomWrap.hidden = true;
+      meta.textContent = ''; svgEl.removeAttribute('viewBox'); return;
+    }
+    const { a, b, steps, geo, shown } = S;
+    const cw = svgEl.clientWidth || 600;
+
+    // Main view: the whole rectangle. Very thin rectangles get a taller canvas so they stay visible.
+    const mainView = { x: 0, y: 0, w: a, h: Math.max(b, a / 12) };
+    const mainPpu = paintPanel(main, mainView, cw, Infinity, false);
+
+    // Zoom view: the strip being cut right now, magnified, whenever it's tiny in the main view.
+    let zoomFactor = 0;
+    if (shown > 0) {
+      const st = geo[shown - 1].strip;
+      const zoomPpu = Math.min(cw / (st.w * 1.04), ZOOM_MAX_PX / (st.h * 1.04));
+      zoomFactor = zoomPpu / mainPpu;
+      if (zoomFactor >= ZOOM_THRESHOLD) {
+        zoomWrap.hidden = false;
+        paintPanel(zoom, { x: st.x, y: st.y, w: st.w, h: st.h }, cw, ZOOM_MAX_PX, true);
+        const z = zoomFactor >= 10 ? Math.round(zoomFactor) : zoomFactor.toFixed(1).replace(/\.0$/, '');
+        zoomCap.innerHTML = `<strong>🔍 Zoomed in ×${z}</strong> on the outlined ${fmt(st.w)} × ${fmt(st.h)} strip, the part being cut in this step.`;
+        zoom.title.textContent = `Close-up, ${z} times larger, of the ${st.w} by ${st.h} strip being cut in step ${shown}.`;
       }
     }
+    if (!(zoomFactor >= ZOOM_THRESHOLD)) { zoomWrap.hidden = true; zoom.g.replaceChildren(); }
+
     if (shown === 0) {
       // Before the first cut, say what the rectangle is.
       const text = `${fmt(a)} × ${fmt(b)}`;
-      const fontPx = Math.min(18, (b * pxPerUnit) * 0.4, (a * pxPerUnit * 0.8) / (text.length * 0.62));
+      const fontPx = Math.min(18, (b * mainPpu) * 0.4, (a * mainPpu * 0.8) / (text.length * 0.62));
       if (fontPx >= 9) {
-        const t = svg('text', { class: 'lbl', x: a / 2, y: b / 2, 'font-size': fontPx / pxPerUnit });
+        const t = svg('text', { class: 'lbl', x: a / 2, y: b / 2, 'font-size': fontPx / mainPpu });
         t.textContent = text;
-        drawG.append(t);
+        main.g.append(t);
       }
-    }
-    if (shown > 0 && shown <= steps.length) {
-      const st = geo[shown - 1].strip;
-      drawG.append(svg('rect', { class: 'cur-outline', x: st.x, y: st.y, width: st.w, height: st.h, ...ns }));
     }
 
     steps.slice(0, shown).forEach((s, i) => {
@@ -220,8 +273,8 @@ export function mount(host, opts = {}) {
 
     const digits = String(b).length;
     meta.textContent = `${steps.length} step${steps.length === 1 ? '' : 's'} in total. Lamé's bound for a ${digits}-digit smaller number: at most ${5 * digits}.`;
-    title.textContent = `A ${a} by ${b} rectangle` + (shown ? `, with ${shown} of ${steps.length} rounds of squares cut off` : '') + (done ? `. The smallest squares are ${g} by ${g}: that's the gcd.` : '.');
-    if (vbH > b) meta.textContent += ' (This rectangle is very thin, so it is drawn on a taller canvas.)';
+    main.title.textContent = `A ${a} by ${b} rectangle` + (shown ? `, with ${shown} of ${steps.length} rounds of squares cut off` : '') + (done ? `. The smallest squares are ${g} by ${g}: that's the gcd.` : '.');
+    if (a / 12 > b) meta.textContent += ' (This rectangle is very thin, so it is drawn on a taller canvas.)';
   }
 
   function describeStep(i) {
