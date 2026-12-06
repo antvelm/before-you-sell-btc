@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grover vs. Bitcoin mining · Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why Grover's algorithm does not let a quantum computer trivially take over Bitcoin mining: serial vs. parallel scaling (√M vs. M), ASIC clock speeds, and difficulty adjustment.">
+  <meta property="og:title" content="Grover vs. Bitcoin mining · Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why Grover's algorithm does not let a quantum computer trivially take over Bitcoin mining: serial vs. parallel scaling (√M vs. M), ASIC clock speeds, and difficulty adjustment.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="11" data-lesson="3">
+<main>
+  <h1>Grover vs. Bitcoin mining</h1>
+  <p class="lede">Bitcoin mining doesn't ask for 256 zero bits — it asks for about 80. Since \(\sqrt{2^{80}} = 2^{40}\) is only a trillion steps, won't one quantum computer mine every single block?</p>
+
+  <h2 id="the-catch">A fair question — with three brutal catches</h2>
+  <p>Hold on, that's actually a really sharp question! On paper, a Bitcoin block today needs around <strong>80 leading
+    zero bits</strong>, or \(2^{80} \approx 1.2 \times 10^{24}\) double-SHA-256 hashes. Take the square root and you get
+    \(\frac{\pi}{4}\cdot 2^{40} \approx 8.6 \times 10^{11}\) Grover steps — less than a trillion.</p>
+  <p>Why don't cryptographers lose sleep over quantum mining? Because turning \(8.6 \times 10^{11}\) abstract Grover
+    steps into a real Bitcoin block inside a 10-minute window runs straight into three brick walls.</p>
+
+  <h3>Wall 1: Quantum clocks are way slower than ASICs</h3>
+  <p>A single modern Bitcoin ASIC (an Antminer sitting in a warehouse) cranks out roughly
+    <strong>200 trillion (\(2 \times 10^{14}\)) double-SHA-256 hashes per second</strong>, and the global Bitcoin
+    network exceeds \(8 \times 10^{20}\) hashes per second. Every hash runs on purpose-built silicon pipelines clocking
+    around 1 GHz.</p>
+  <p>A fault-tolerant quantum computer running Grover's oracle has to evaluate <em>reversible</em> double-SHA-256 inside
+    error-corrected logical qubits — roughly 100,000–200,000 sequential Toffoli/T gates per oracle call, plus uncomputing
+    the scratch qubits so interference doesn't break. At realistic surface-code logical gate speeds (microseconds to
+    milliseconds per T gate), one single oracle call clocks in somewhere between <strong>100 Hz and 1 MHz</strong> —
+    millions to trillions of times slower than silicon.</p>
+  <p>Do the quick division: \(8.6 \times 10^{11}\) sequential steps at 10 kHz (10,000 oracle calls per second) takes
+    <strong>2.7 years</strong> — long after the 10-minute block has been mined, confirmed, and forgotten.</p>
+
+  <h3>Wall 2: Grover hates parallelism (\(M\) vs. \(\sqrt{M}\))</h3>
+  <p>Okay, you say: "Just buy \(M = 1{,}000{,}000\) quantum miners and run them in parallel!" Here is the weirdest
+    feature of Grover's algorithm (proved optimal by Christof Zalka in 1999):</p>
+  <ul>
+    <li><strong class="t-classical">Classical ASICs scale linearly:</strong> buy \(M\) times as many ASICs and you find
+      a block \(M\) times faster. One million machines = 1,000,000× speedup.</li>
+    <li><strong class="t-quantum">Grover scales only by \(\sqrt{M}\):</strong> split a search space of size \(N\) across
+      \(M\) independent quantum computers, and each one searches \(N/M\) nonces in \(\sqrt{N/M} = \sqrt{N}/\sqrt{M}\)
+      steps. One million quantum computers only give a <strong>1,000× speedup</strong>!</li>
+  </ul>
+  <p>Because the 10-minute block clock is a hard deadline, a quantum miner can't "pool" lots of slow quantum chips into
+    one super-fast serial search. Every time classical ASIC farms scale up by 100×, a quantum miner needs
+    <strong>10,000×</strong> more quantum machines just to keep pace.</p>
+
+  <figure class="widget" data-widget="grover-mining" aria-labelledby="w-gmine-title">
+    <p class="widget-title" id="w-gmine-title">Classical ASIC farm vs. Quantum Grover farm</p>
+    <div class="widget-host"></div>
+    <figcaption>Compare expected time to mine a block as you vary Bitcoin's difficulty, the number of parallel machines
+      \(M\), and the quantum SHA-256d oracle clock speed. Watch how linear \(M\times\) scaling pulls classical farms
+      ahead whenever you scale up.</figcaption>
+  </figure>
+
+  <h3>Wall 3: Bitcoin's difficulty adjusts automatically</h3>
+  <p>Suppose that decades from now someone <em>does</em> build insanely fast, dirt-cheap GHz fault-tolerant quantum
+    chips that beat silicon ASICs per watt. What happens to Bitcoin?</p>
+  <p>Blocks wouldn't collapse to 0.1 seconds forever — Bitcoin's protocol recalibrates the target every 2,016 blocks to
+    keep average block times at 10 minutes. Just as mining moved from CPUs (2009) to GPUs (2010) to FPGAs (2011) to
+    ASICs (2013), the difficulty would simply ratchet up until blocks take 10 minutes again. There could be a
+    centralisation headache if only one entity owned the first quantum miner (a classic "first-mover 51% risk," just
+    like early ASICs), which researchers like Aggarwal et al. (2017) have studied closely — but it is an economics and
+    hardware-competition question, not a cryptographic break of SHA-256.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: how fast would a single quantum miner need to be? <span class="hint">back-of-the-envelope numbers</span></summary>
+    <div class="body">
+      <p>To mine an 80-bit block in 10 minutes (600 seconds) with a single Grover machine, it must execute
+        \(\frac{\pi}{4}\cdot 2^{40} \approx 8.6 \times 10^{11}\) sequential double-SHA-256 oracle calls in 600 seconds:
+        that is <strong>\(1.4 \times 10^9\) full reversible double-SHA-256 evaluations per second</strong> (1.4 GHz
+        oracle rate!).</p>
+      <p>Because each double-SHA-256 circuit has depth on the order of \(10^4\)–\(10^5\) sequential T-gate layers
+        (Amy et al. 2016; Jaques et al. 2020), a 1.4 GHz oracle rate requires error-corrected logical T-gates operating
+        at <strong>tens of terahertz</strong> — roughly <em>millions to billions of times faster</em> than current
+        superconducting or trapped-ion error-correction cycle times (roughly microsecond–millisecond logical clocks).</p>
+      <p>Compare that with <span class="t-danger">Shor's algorithm against secp256k1</span> (chapter 10): breaking an
+        exposed public key needs only ~\(10^7\)–\(10^8\) Toffoli gates total, which <em>does</em> fit inside minutes or
+        hours on plausible future fault-tolerant hardware. That is why Bitcoin developers are focused on replacing
+        elliptic-curve signatures (chapter 12), not replacing SHA-256.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Although \(\sqrt{2^{80}} = 2^{40}\) looks small on paper, Grover's steps are <strong>serial</strong> and each
+        fault-tolerant quantum SHA-256d oracle call is orders of magnitude slower than a silicon ASIC.</li>
+      <li>Parallelizing across \(M\) machines speeds up classical ASICs by \(M\times\), but speeds up Grover miners by
+        only \(\sqrt{M}\times\).</li>
+      <li>Even if ultra-fast quantum miners eventually arrived, Bitcoin's difficulty adjustment restores 10-minute blocks.
+        Signatures — not mining — are Bitcoin's quantum vulnerability.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="11" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>You split a Grover search across \(M = 10{,}000\) independent quantum computers running in parallel. How much
+        faster do they finish compared to 1 quantum computer?</p>
+      <ol class="opts">
+        <li>10,000× faster</li>
+        <li>100× faster (\(\sqrt{10{,}000}\))</li>
+        <li>10× faster</li>
+        <li>No faster at all (1×)</li>
+      </ol>
+      <p class="explain">Each of the \(M\) quantum computers searches a \(1/M\) slice of the nonces, taking
+        \(\sqrt{N/M} = \sqrt{N}/\sqrt{M}\) steps. So 10,000 quantum machines only give a \(\sqrt{10{,}000} = 100\times\)
+        speedup, whereas 10,000 classical ASICs give a full \(10{,}000\times\) speedup.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Putting Chapters 10 and 11 together: which part of Bitcoin actually faces an urgent cryptographic break from a
+        future fault-tolerant quantum computer?</p>
+      <ol class="opts">
+        <li>SHA-256 block hashes, because Grover solves them in milliseconds.</li>
+        <li>Proof-of-work mining, because difficulty can't adjust above 80 bits.</li>
+        <li>Neither — quantum computers can't touch Bitcoin at all.</li>
+        <li>ECDSA &amp; Schnorr signatures (exposed public keys), because Shor's algorithm breaks secp256k1 exponentially
+          faster, whereas SHA-256 comfortably survives Grover.</li>
+      </ol>
+      <p class="explain">Shor's exponential speedup breaks elliptic-curve signatures once a public key is exposed.
+        Grover's quadratic, serial speedup leaves SHA-256 preimages at \(2^{128}\) steps and struggles against parallel
+        ASIC farms. That brings us straight to Chapter 12: post-quantum signatures!</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

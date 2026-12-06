@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blocks, Merkle trees, and SPV proofs · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin commits thousands of transactions into an 80-byte block header using SHA-256d Merkle trees, Proof of Work chaining, and compact SPV inclusion proofs.">
+  <meta property="og:title" content="Blocks, Merkle trees, and SPV proofs · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin commits thousands of transactions into an 80-byte block header using SHA-256d Merkle trees, Proof of Work chaining, and compact SPV inclusion proofs.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="8" data-lesson="3">
+<main>
+  <h1>Blocks, Merkle trees, and SPV proofs</h1>
+  <p class="lede">How Bitcoin squeezes 3,000 transactions into one 80-byte block header — and lets a smartphone verify a payment with just a dozen hashes.</p>
+
+  <h2 id="header">The tiny 80-byte heart of every block</h2>
+  <p>A full Bitcoin block holds roughly 1.5 to 4 megabytes of transactions, yet the part miners actually hash during Proof of Work is just <strong>80 bytes</strong> — the <strong>block header</strong>. It packs six fields:</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Size</th><th>Job</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>version</code></td><td>4 bytes</td><td>Protocol &amp; soft-fork signalling bits</td></tr>
+        <tr><td><code>prevBlockHash</code></td><td>32 bytes</td><td><code>SHA-256d</code> of the previous header — this is the "chain" in blockchain!</td></tr>
+        <tr><td><code>merkleRoot</code></td><td>32 bytes</td><td>Single hash committing to <em>every</em> transaction in the block</td></tr>
+        <tr><td><code>timestamp</code></td><td>4 bytes</td><td>Approximate block time (Unix seconds)</td></tr>
+        <tr><td><code>bits</code></td><td>4 bytes</td><td>Compact encoding of the current difficulty target</td></tr>
+        <tr><td><code>nonce</code></td><td>4 bytes</td><td>Counter miners spin (plus extra nonce in coinbase) until <code>SHA-256d(header) &lt; target</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Because every header embeds <code>prevBlockHash</code>, altering a single satoshi ten blocks ago changes that block's Merkle root, which changes its block hash, which breaks every single block stacked on top of it. Rewriting history means redoing all that Proof of Work faster than the rest of the world combined.</p>
+
+  <h2 id="merkle">Why a tree instead of one big flat hash?</h2>
+  <p>You <em>could</em> just concatenate all 4,000 transactions and take one giant <code>SHA-256d</code>. That would detect tampering fine — except if Alice wants to prove to Bob's phone wallet that her payment is inside block #900,000, Bob would have to download all 4,000 transactions just to check one!</p>
+  <p>Instead, Bitcoin builds a binary <strong>Merkle tree</strong>:</p>
+  <ol>
+    <li>Hash each transaction with <code>SHA-256d</code> to get its <code>txid</code> (the leaves).</li>
+    <li>Hash adjacent pairs together: \(H_{AB} = \text{SHA-256d}(H_A \parallel H_B)\) and \(H_{CD} = \text{SHA-256d}(H_C \parallel H_D)\).</li>
+    <li>Keep pairing upward until a single 32-byte <strong>Merkle root</strong> sits at the top.</li>
+  </ol>
+  <p>Now watch the magic: to prove Tx B is in a 4-transaction block, Bob only needs Tx B plus <strong>2 sibling hashes</strong> (\(H_A\) and \(H_{CD}\)) to climb straight to the Merkle root and compare it with the 80-byte header. That's called an <strong>SPV (Simplified Payment Verification)</strong> proof — and its size grows only with \(\log_2(N)\)! For 4,096 transactions, \(\log_2(4096) = 12\) hashes (384 bytes) instead of megabytes.</p>
+
+  <figure class="widget" data-widget="merkle-tree" aria-labelledby="w-merkle-title">
+    <p class="widget-title" id="w-merkle-title">Live SHA-256d Merkle tree &amp; SPV proof explorer</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: click <strong>Tamper Tx B</strong> (or type in any box) to watch only the hashes on its path up to the root flip while the other branch stays untouched. Then toggle <strong>Show SPV inclusion proof</strong> to see the minimal 2-hash proof a light wallet needs.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: Bitcoin's odd-leaf duplication quirk (CVE-2012-2459) <span class="hint">protocol archaeology</span></summary>
+    <div class="body">
+      <p>What if a level of Bitcoin's Merkle tree has an odd number of hashes — say 3 transactions A, B, and C? Bitcoin duplicates the last hash to make a pair: \(H_{CC} = \text{SHA-256d}(H_C \parallel H_C)\).</p>
+      <p>That tiny shortcut created a subtle surprise discovered in 2012 (CVE-2012-2459): a block containing <code>[A, B, C]</code> and a mutated block containing <code>[A, B, C, C]</code> produce the <strong>exact same Merkle root</strong>! A malicious peer could send the mutated block with duplicate transaction C; if a node cached "this block hash is invalid" before checking, it might later reject the real honest block with the same hash. Bitcoin Core fixed it by checking for duplicate transactions before ban-caching a block hash — and modern protocols (like Taproot's script Merkle trees) avoid duplicating leaves altogether.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Every Bitcoin block header is just 80 bytes, chaining blocks via <code>prevBlockHash</code> and committing to all transactions via the 32-byte <code>merkleRoot</code>.</li>
+      <li>A Merkle tree hashes transactions in pairs with <code>SHA-256d</code>; changing one byte of any transaction ripples all the way to the root and invalidates the block's Proof of Work.</li>
+      <li>SPV inclusion proofs let a light wallet verify a transaction in a block of \(N\) transactions using only \(\log_2(N)\) sibling hashes.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="8" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Roughly how many sibling hashes does an SPV inclusion proof need to prove a transaction is inside a block containing 1,024 transactions?</p>
+      <ol class="opts">
+        <li>512 hashes</li>
+        <li>10 hashes (since \(\log_2(1024) = 10\))</li>
+        <li>1,023 hashes</li>
+        <li>256 hashes</li>
+      </ol>
+      <p class="explain">Each level of a binary Merkle tree cuts the number of nodes in half, so climbing from 1,024 leaves to the root takes only \(\log_2(1024) = 10\) sibling hashes (320 bytes).</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Why does modifying a transaction in block #800,000 break block #800,001 and every block after it?</p>
+      <ol class="opts">
+        <li>The edit changes block #800,000's Merkle root, which changes its <code>SHA-256d</code> header hash, which no longer matches block #800,001's <code>prevBlockHash</code></li>
+        <li>Because every block stores an ECDSA signature signed by the previous miner</li>
+        <li>Because Merkle roots are encrypted with the user's private key</li>
+        <li>It doesn't — only block #800,000 needs to be re-mined</li>
+      </ol>
+      <p class="explain">The Merkle root sits inside the 80-byte block header, and the next block hashes that header into its own <code>prevBlockHash</code>. Any tamper cascades forward through the entire chain.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What 'hard' actually means in cryptography: easy-to-verify witnesses, the map of P, NP, NP-complete and NP-intermediate, and polynomial roads vs exponential walls.">
+  <meta property="og:title" content="Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What 'hard' actually means in cryptography: easy-to-verify witnesses, the map of P, NP, NP-complete and NP-intermediate, and polynomial roads vs exponential walls.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="3">
+<main>
+  <p class="kicker">Chapter 3 · <span class="tag classical">classical</span></p>
+  <h1>Hard problems &amp; P vs NP</h1>
+  <p class="lede">In cryptography, "hard" does not mean "takes five minutes on a slow laptop." It means
+    "the sun runs out of hydrogen before your loop finishes." This chapter draws the map of what is easy,
+    what is brutal, and where Bitcoin actually lives.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>Cryptography feeds on one specific gap: easy to check, brutal to find.</strong>
+        Verifying a solution (multiplying two primes, checking a Bitcoin signature) takes milliseconds;
+        finding one from scratch can take longer than the age of the universe.</li>
+      <li><strong>P vs NP asks whether every easy-to-check problem is also easy to solve.</strong>
+        Nearly everyone bets \(\mathrm{P} \neq \mathrm{NP}\) — if they were equal, almost all public-key
+        cryptography would collapse overnight.</li>
+      <li><strong>Bitcoin does not use NP-complete problems.</strong> Factoring and discrete logarithms sit
+        in a mysterious middle ground ("NP-intermediate") — structured enough to build keys and signatures,
+        which is also the exact crack a <span class="t-quantum">quantum computer</span> later pries open.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> your wallet's security is a bet on an
+      exponential wall: cracking a 256-bit key takes roughly \(2^{128}\) classical steps, not \(256^2\).
+      <span class="t-quantum">Quantum computers</span> do <em>not</em> magically solve all of NP — they only
+      flatten a few specific structured walls in the middle of the map.</p>
+  </section>
+
+  <p>Three short lessons of 5 to 10 minutes each. You will race a verifier against brute force, poke an
+    interactive map of complexity classes (including what happens if \(\mathrm{P} = \mathrm{NP}\)), and
+    watch exponential curves leave polynomial ones in the cosmic dust.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

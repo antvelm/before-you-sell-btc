@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How cryptography survives quantum computers: high-dimensional lattices, Learning With Errors (LWE), Lamport and Winternitz hash-based signatures, and the size trade-offs facing Bitcoin.">
+  <meta property="og:title" content="Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How cryptography survives quantum computers: high-dimensional lattices, Learning With Errors (LWE), Lamport and Winternitz hash-based signatures, and the size trade-offs facing Bitcoin.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="12">
+<main>
+  <p class="kicker">Chapter 12 · <span class="tag pq">post-quantum</span></p>
+  <h1>Post-quantum cryptography</h1>
+  <p class="lede">Shor's algorithm breaks factoring and elliptic curves — not all of mathematics. Meet the two
+    quantum-resistant families that already exist, already run on ordinary laptops, and are competing to guard Bitcoin's future.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>Post-quantum cryptography runs on normal classical computers</strong> — you don't need a quantum
+        wallet to defend against a quantum attacker. You just swap in math problems that have no hidden period for
+        Shor's algorithm to exploit.</li>
+      <li><strong>Two battle-tested families lead the field:</strong> <em>lattices</em> (high-dimensional grids plus
+        tiny noise, standardised by NIST in 2024 as ML-KEM and ML-DSA) and <em>hash-based signatures</em> (built from
+        nothing but SHA-256, standardised as SLH-DSA).</li>
+      <li><strong>There is no free lunch on size:</strong> Bitcoin's 64-byte Schnorr signatures are miracles of
+        compactness. Post-quantum replacements are roughly 8× to 120× larger, which directly squeezes Bitcoin's
+        block space.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> Bitcoin does <em>not</em> have to wait for someone
+      to invent quantum-safe signatures — NIST finalised FIPS 203, 204 and 205 in August 2024, and Bitcoin-tailored
+      hash schemes like SHRINCS are actively being designed. The hard part for Bitcoin isn't "does a fix exist?" It is
+      choosing the right trade-off between signature size and mathematical conservatism, then migrating safely
+      (chapter 13).</p>
+  </section>
+
+  <p>Four short lessons take you under the hood: poke a 2-D lattice with good and bad bases, break a toy LWE key by
+    turning off its noise, leak your own Lamport secrets by signing twice, and measure how every NIST and Bitcoin
+    candidate fits inside a real Bitcoin block.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The upgrade proposals and NIST standards · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Inside BIP-360 (P2MR), BIP-361 (Legacy Signature Sunset), SHRINCS, the December 2026 Bitcoin developer statement, and NIST's FIPS 203–206 post-quantum standards.">
+  <meta property="og:title" content="The upgrade proposals and NIST standards · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Inside BIP-360 (P2MR), BIP-361 (Legacy Signature Sunset), SHRINCS, the December 2026 Bitcoin developer statement, and NIST's FIPS 203–206 post-quantum standards.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="13" data-lesson="2">
+<main>
+  <h1>The upgrade proposals and NIST standards</h1>
+  <p class="lede">Upgrading a decentralized monetary network takes years of boring, careful engineering. Here is what is finalized at NIST and what is actually on the table in Bitcoin.</p>
+
+  <h2 id="two-tracks">Two parallel tracks: NIST building blocks and Bitcoin BIPs</h2>
+  <p>A common myth is that Bitcoin developers are "starting from zero" on <span class="t-pq">post-quantum cryptography</span>. In reality, cryptographers spent nearly a decade running NIST's global competition, and three finalized standards shipped in August 2024: <strong>FIPS 203 (ML-KEM)</strong> for encryption, <strong>FIPS 204 (ML-DSA)</strong> for lattice signatures, and <strong>FIPS 205 (SLH-DSA)</strong> for hash-based signatures, with <strong>FIPS 206 (FN-DSA / Falcon)</strong> and the code-based backup <strong>HQC</strong> following behind.</p>
+  <p>Bitcoin doesn't need key encapsulation (ML-KEM or HQC) on-chain — transactions are public, not encrypted. Bitcoin needs <em>digital signatures</em> that are compact enough to fit inside blocks, fast to verify on modest hardware, and conservative enough to trust for decades.</p>
+  <p>That is why Bitcoin's own proposals are moving in careful stages rather than rushing a single mega-fork:</p>
+  <ul>
+    <li><strong>BIP-360 — Pay-to-Merkle-Root (P2MR):</strong> a draft SegWit v2 output (<code>bc1z…</code>) that keeps Taproot's Merkle script tree while removing the key-path spend. It removes <em>long exposure</em> right away, without adding a post-quantum signature opcode yet — giving Bitcoin a clean landing pad for future PQ opcodes.</li>
+    <li><strong>BIP-361 — Post Quantum Migration and Legacy Signature Sunset:</strong> a draft migration schedule proposing a multi-year Phase A (~3 years: stop sending to vulnerable outputs) and Phase B (~5 years: restrict legacy ECDSA/Schnorr spends). Phase B is the lightning rod we unpack neutrally in Lesson 3.</li>
+    <li><strong>SHRINCS (hash-based hybrid):</strong> a Bitcoin-tailored SHA-256 signature design combining small stateful signatures (~0.5–4.6 KB) with a stateless fallback (~5.8 KB) and a tiny 48-byte public key. It trusts only SHA-256 — zero lattice assumptions — though its formal security proof is still in progress.</li>
+    <li><strong>December 3, 2026 Joint Developer Statement:</strong> nine prominent Bitcoin developers declared post-quantum signatures their top priority, aiming to draft a signature scheme, Script integration, and output type by the end of January 2027 — while emphasizing they are "not aware of any concrete attacks."</li>
+  </ul>
+
+  <p>Filter the live tracker below to inspect every proposal, status badge, date, and primary link from <code>data/state-of-play.json</code>:</p>
+
+  <figure class="widget" data-widget="bip-timeline" aria-labelledby="w-bip-title">
+    <p class="widget-title" id="w-bip-title">Bitcoin proposals &amp; NIST post-quantum standards tracker</p>
+    <div class="widget-host"></div>
+    <figcaption>Loaded live from <code>data/state-of-play.json</code>. Filter between Bitcoin draft BIPs, finalized NIST standards, and pending work, or follow any primary link directly.</figcaption>
+  </figure>
+
+  <h2 id="hash-vs-lattice">The core engineering choice: hash-based vs. lattice-based</h2>
+  <p>If NIST already finalized ML-DSA and SLH-DSA in 2024, why didn't Bitcoin Core merge one of them the next afternoon? Because Bitcoin's constraints are unusually brutal.</p>
+  <p>A Taproot Schnorr signature is <strong>64 bytes</strong>. NIST's lattice signature <strong>ML-DSA-44</strong> is <strong>2,420 bytes</strong> (roughly 38× bigger), and hash-based <strong>SLH-DSA-128s</strong> is <strong>7,856 bytes</strong> (over 120× bigger). Every byte of signature is replicated permanently by every full node on Earth.</p>
+  <p>Meanwhile, there is a security-assumption trade-off:</p>
+  <ul>
+    <li><strong>Lattice schemes (ML-DSA, FN-DSA)</strong> have smaller signatures and fast verification, but rely on newer mathematical assumptions about structured lattices. Even though Anthropic's November 2026 paper did not break ML-DSA or FN-DSA in practice, it reminded Bitcoin engineers why relying solely on structured lattices makes conservative cryptographers nervous.</li>
+    <li><strong>Hash-based schemes (SLH-DSA, SHRINCS)</strong> rely on nothing more exotic than the collision and preimage resistance of <code>SHA-256</code> — a primitive Bitcoin already stakes its life on. Their headache is signature size (and, for stateful variants, never reusing a one-time state index across wallet backups!).</li>
+  </ul>
+  <p>That is why SHRINCS's hybrid trick is so interesting: use a compact stateful tree for normal spends, and fall back to a larger stateless signature only if you restore from an old backup. Whether Bitcoin picks a hash-based scheme, a lattice scheme, or allows multiple opcodes inside a P2MR script tree is actively being worked out right now.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: the block-space math of post-quantum signatures <span class="hint">bytes and tx/s</span></summary>
+    <div class="body">
+      <p>Let's put concrete numbers on the block-weight squeeze. Under SegWit rules, a Bitcoin block has a maximum weight of <strong>4,000,000 weight units (WU)</strong>, where non-witness bytes cost 4 WU and witness bytes (where signatures and public keys live) cost 1 WU.</p>
+      <p>A typical 1-input, 2-output P2WPKH or P2TR transaction weighs roughly <strong>440–560 WU</strong>, letting a single block pack around 3,000–4,000 simple spends — roughly 5–7 transactions per second across the network.</p>
+      <p>Now replace a 64-byte Schnorr signature + 32-byte key (96 witness bytes = 96 WU) with:</p>
+      <ul>
+        <li><strong>ML-DSA-44</strong> (~2,420 B signature + 1,312 B public key = 3,732 WU): a single-input transaction jumps to ~4,100 WU, cutting block capacity to under 1,000 transactions per block (~1.6 tx/s, or even lower for multi-input consolidations — Blockstream estimated ~0.5 tx/s for heavier parameter sets).</li>
+        <li><strong>SLH-DSA-128s</strong> (~7,856 B signature + 32 B public key = 7,888 WU): a single-input transaction jumps past 8,200 WU — fewer than 500 spends per block (~0.8 tx/s).</li>
+        <li><strong>SHRINCS stateful normal path</strong> (~548 B–4.6 KB depending on state budget + 48 B key): dramatically friendlier to block space, though still 5×–70× larger than Schnorr.</li>
+      </ul>
+      <p>Notice the subtle catch for <em>migration</em> too: even if every holder wanted to move 100 million UTXOs to post-quantum outputs, block-space throughput sets a physical speed limit measured in months, not hours. That is why engineers emphasize starting protocol design years in advance.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>NIST finalized ML-KEM (FIPS 203), ML-DSA (FIPS 204), and SLH-DSA (FIPS 205) in 2024, with FN-DSA (FIPS 206) and HQC in progress; Bitcoin needs compact, ultra-conservative <em>signatures</em>, not KEMs.</li>
+      <li>BIP-360 (P2MR) eliminates long exposure by removing Taproot's key-path spend, while SHRINCS and NIST signature opcodes compete on the size-versus-conservatism trade-off.</li>
+      <li>Nothing post-quantum is merged or activated in Bitcoin Core yet, though nine core developers prioritized drafting a complete PQ signature proposal for early 2027.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="13" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>What does BIP-360 (Pay-to-Merkle-Root / P2MR) actually do on its own?</p>
+      <ol class="opts">
+        <li>Adds a SegWit v2 output like Taproot without the key-path spend, eliminating long exposure of public keys on-chain, without adding a PQ signature scheme yet</li>
+        <li>Replaces SHA-256 Proof of Work with a lattice mining puzzle</li>
+        <li>Immediately freezes all Satoshi-era P2PK coins upon activation</li>
+        <li>Shrinks ML-DSA signatures down to 64 bytes</li>
+      </ol>
+      <p class="explain">BIP-360 removes the exposed tweaked key from Taproot-style outputs (stopping long exposure) and creates a clean Merkle-tree output ready for future PQ opcodes, without bundling a signature scheme or coin freeze.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Why are hash-based signature schemes (like SLH-DSA and SHRINCS) appealing to conservative Bitcoin engineers despite being larger than Schnorr?</p>
+      <ol class="opts">
+        <li>Because hash-based signatures are smaller than 64-byte Schnorr signatures</li>
+        <li>Because hash-based signatures can only be verified on a quantum computer</li>
+        <li>Because NIST banned all lattice-based standards in 2026</li>
+        <li>Because their security relies only on hash functions like SHA-256 that Bitcoin already trusts, avoiding newer lattice assumptions</li>
+      </ol>
+      <p class="explain">Hash-based signatures trade larger witness sizes for minimal cryptographic assumptions: if SHA-256 holds, the signatures hold. All post-quantum signatures are substantially larger than 64-byte Schnorr, and NIST's ML-KEM/ML-DSA remain final standards.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

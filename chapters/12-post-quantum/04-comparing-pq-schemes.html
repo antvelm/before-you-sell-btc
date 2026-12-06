@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparing post-quantum schemes for Bitcoin · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Side-by-side comparison of ECDSA and Schnorr against ML-DSA, FN-DSA (Falcon), SLH-DSA (SPHINCS+), and SHRINCS: key sizes, signature sizes, Bitcoin block throughput, and the lattice vs. hash debate.">
+  <meta property="og:title" content="Comparing post-quantum schemes for Bitcoin · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Side-by-side comparison of ECDSA and Schnorr against ML-DSA, FN-DSA (Falcon), SLH-DSA (SPHINCS+), and SHRINCS: key sizes, signature sizes, Bitcoin block throughput, and the lattice vs. hash debate.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="12" data-lesson="4">
+<main>
+  <h1>Comparing post-quantum schemes for Bitcoin</h1>
+  <p class="lede">Bitcoin's Schnorr signature is 64 bytes of pure elegance. Every quantum-safe replacement is bigger — and picking which one means trading off block space, implementation safety, and mathematical conservatism.</p>
+
+  <h2 id="size-shock">The size shock</h2>
+  <p>Every 10 minutes, Bitcoin packs the entire world's on-chain settlement into a block capped at
+    <strong>4,000,000 weight units</strong> (roughly 1,000,000 virtual bytes, with witness data getting a 75% discount
+    so 1 witness byte costs 1 weight unit instead of 4). With today's 32-byte Schnorr keys and 64-byte signatures, a
+    typical simple Taproot spend weighs about 126 vbytes — fitting roughly 7,900 simple spends per block (~13 TPS, or
+    ~4–7 TPS in real mixed blocks).</p>
+  <p>Now swap in a <span class="t-pq">post-quantum signature</span>:</p>
+  <ul>
+    <li><strong>ML-DSA-44 (FIPS 204):</strong> 1,312 B public key + 2,420 B signature = <strong>3,732 bytes</strong> (~39× larger than Schnorr!).</li>
+    <li><strong>FN-DSA-512 (Falcon):</strong> 897 B public key + 666 B signature = <strong>1,563 bytes</strong> (~16× larger).</li>
+    <li><strong>SLH-DSA-128s (FIPS 205):</strong> 32 B public key + 7,856 B signature = <strong>7,888 bytes</strong> (~82× larger!).</li>
+    <li><strong>SHRINCS (Bitcoin draft):</strong> 48 B public key + <strong>~500 B</strong> stateful fast-path signature (~5.7× larger!), with a ~5,800 B stateless fallback if state is lost.</li>
+  </ul>
+  <p>Explore the exact trade-offs below — toggle between byte sizes and estimated Bitcoin block throughput, switch
+    between linear and log scales, and click any row to inspect its pros and cons.</p>
+
+  <figure class="widget" data-widget="pq-size-compare" aria-labelledby="w-pqcmp-title">
+    <p class="widget-title" id="w-pqcmp-title">Classical vs. post-quantum signatures in a Bitcoin block</p>
+    <div class="widget-host"></div>
+    <figcaption>Compares NIST FIPS 204 (ML-DSA), draft FIPS 206 (FN-DSA / Falcon), FIPS 205 (SLH-DSA), and Bitcoin's
+      SHRINCS draft against current ECDSA and Schnorr signatures under Bitcoin's 4 MWU block weight cap.</figcaption>
+  </figure>
+
+  <h2 id="contested">The big Bitcoin debate: lattices vs. hashes</h2>
+  <p>Unlike TLS on the web (where sending an extra 3 KB once per connection barely registers), every byte of a Bitcoin
+    signature lives on disk across tens of thousands of full nodes forever — and competes for scarce block space.
+    Bitcoin cryptographers and developers genuinely disagree on which family should go first. Here is each camp's
+    strongest case:</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Camp</th>
+          <th scope="col">Best argument for it</th>
+          <th scope="col">Hardest criticism against it</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Hash-based first</strong><br><span class="muted">(SLH-DSA, SHRINCS)</span></td>
+          <td>Conservative to the bone: relies <em>only</em> on SHA-256, which Bitcoin already trusts for mining,
+            addresses, and Merkle trees. Zero new algebraic structure to crack — immune to surprises like structured
+            lattice breakthroughs. Tiny 32–48 B public keys.</td>
+          <td>Stateless SLH-DSA is massive (~7.9 KB, cutting block throughput ~16×). Stateful hybrids like SHRINCS shrink
+            normal spends dramatically (~0.5 KB), but add wallet-state engineering and haven't yet been through years of
+            NIST standardisation.</td>
+        </tr>
+        <tr>
+          <td><strong>Lattice-based first</strong><br><span class="muted">(ML-DSA, FN-DSA)</span></td>
+          <td>Fully stateless (drop-in fit for seed-phrase backups and hardware wallets), fast signing and verification,
+            already NIST-standardised (FIPS 204), and significantly smaller than stateless SLH-DSA. Research into
+            lattice signature aggregation could shrink blocks further.</td>
+          <td>Rely on newer algebraic assumptions (Module-LWE/SIS or NTRU) with decades less battle-testing than SHA-256.
+            ML-DSA is still ~3.7 KB per input; FN-DSA (Falcon) is compact (1.56 KB) but notoriously tricky to implement
+            safely with floating-point math on tiny hardware wallets.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Notice there is no single "perfect" winner yet — and Bitcoin doesn't necessarily have to pick just one! Because
+    SegWit and Taproot version outputs cleanly (chapter 8), Bitcoin can introduce a conservative hash-based option
+    first and add lattice or aggregated schemes later as the math matures. In <strong>Chapter 13</strong>, we look at
+    the concrete Bitcoin proposals already on the table (BIP-360, BIP-361, SHRINCS, and the December 2026 developer
+    statement) and the gnarly governance questions around unmigrated coins.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: wait — what about signature aggregation and witness discounts? <span class="hint">can Bitcoin soften the size hit?</span></summary>
+    <div class="body">
+      <p>Two ideas come up constantly in Bitcoin PQ discussions:</p>
+      <ul>
+        <li><strong>Cross-input signature aggregation (CISA) &amp; STARKs:</strong> Instead of storing 2,000 separate
+          hash-based or lattice signatures in a block, could a block producer (or transaction builder) wrap many
+          post-quantum signatures inside a single quantum-safe zero-knowledge proof (like a hash-based STARK)? In
+          principle, yes — verification stays fast and per-signature bytes shrink dramatically — though proof sizes,
+          prover latency, and consensus complexity make this a longer-term research path rather than a drop-in patch.</li>
+        <li><strong>Adjusting the block weight limit or witness discount:</strong> Raising the 4 MWU cap (or giving PQ
+          witnesses a steeper discount) would preserve TPS, at the cost of higher bandwidth and Initial Block Download
+          (IBD) storage for full nodes. Changing the block size limit in Bitcoin is famously contentious (requiring a
+          hard fork unless structured carefully as an extension block or witness discount change), which is why compact
+          signatures like SHRINCS and FN-DSA get so much attention.</li>
+      </ul>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Post-quantum signatures are roughly 6× to 80× larger than Bitcoin's 64-byte Schnorr signatures, which
+        directly reduces transactions per 4 MWU block under current rules.</li>
+      <li><strong>Lattices</strong> (ML-DSA, FN-DSA) are stateless and mid-sized, while <strong>hash-based</strong>
+        schemes (SLH-DSA, SHRINCS) make the most conservative mathematical assumption (hashes only) at the cost of
+        either larger signatures or stateful wallet paths.</li>
+      <li>There is no single magic replacement — Bitcoin's real challenge is picking a practical first step and
+        coordinating the upgrade (chapter 13).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="12" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Why do many conservative Bitcoin developers find hash-based schemes (like SLH-DSA or SHRINCS) appealing despite
+        their larger signature sizes?</p>
+      <ol class="opts">
+        <li>They are smaller than Bitcoin's current 64-byte Schnorr signatures.</li>
+        <li>They are the only schemes NIST has ever standardised.</li>
+        <li>Their security rests solely on hash functions like SHA-256, avoiding newer algebraic assumptions such as
+          structured lattices.</li>
+        <li>They can be verified without looking at the transaction.</li>
+      </ol>
+      <p class="explain">Hash-based signatures add zero new mathematical assumptions beyond the SHA-256 hashing Bitcoin
+        already relies on everywhere. Their downside is signature size (SLH-DSA) or managing state with a larger
+        fallback (SHRINCS).</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Roughly what happens to Bitcoin's maximum transactions per 4 MWU block if every input switches from 64-byte
+        Schnorr signatures to 7,856-byte stateless SLH-DSA-128s signatures (keeping current block-weight rules unchanged)?</p>
+      <ol class="opts">
+        <li>Throughput drops by roughly an order of magnitude (~15–16× fewer transactions per block).</li>
+        <li>Throughput doubles because SLH-DSA has a 32-byte public key.</li>
+        <li>Throughput is unchanged because witness bytes are completely free.</li>
+        <li>Zero transactions fit in a block because one signature exceeds 4 MB.</li>
+      </ol>
+      <p class="explain">Witness bytes still cost 1 weight unit each (the 75% SegWit discount), so ~7,888 bytes of
+        SLH-DSA witness add ~1,972 vbytes per input — turning a ~126 vB spend into a ~2,082 vB spend (~16× fewer
+        transactions per block).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

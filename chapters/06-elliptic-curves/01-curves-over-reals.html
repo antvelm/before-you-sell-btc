@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smooth curves and the point-addition game · Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Draw a line through P and Q on y² = x³ + 7, find the third intersection, and mirror across the x-axis: the geometric group law behind elliptic-curve crypto.">
+  <meta property="og:title" content="Smooth curves and the point-addition game · Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Draw a line through P and Q on y² = x³ + 7, find the third intersection, and mirror across the x-axis: the geometric group law behind elliptic-curve crypto.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="6" data-lesson="1">
+<main>
+  <h1>Smooth curves and the point-addition game</h1>
+  <p class="lede">Despite the name, an elliptic curve is not an ellipse. It is a symmetric curve with a surprisingly well-behaved rule for adding points.</p>
+
+  <h2 id="equation">Meet \(y^2 = x^3 + ax + b\)</h2>
+  <p>First, the name apology: elliptic curves got their name because mathematicians stumbled across them while
+    measuring the arc length of ellipses in the 1700s. The curves themselves don’t look like ovals at all. They are
+    the set of points \((x, y)\) satisfying</p>
+  \[ y^2 = x^3 + ax + b. \]
+  <p>Bitcoin’s curve chooses the simplest constants imaginable: \(a = 0\) and \(b = 7\), giving</p>
+  \[ y^2 = x^3 + 7. \]
+  <p>Notice one feature right away: because the left side is \(y^2\), whenever \((x, y)\) is on the curve,
+    \((x, -y)\) is also on the curve. Every elliptic curve is <strong>perfectly symmetric across the \(x\)-axis</strong>.
+    For example, at \(x = -1.6\), \(x^3 + 7 = 2.904\), so both \((-1.6, +1.70)\) and \((-1.6, -1.70)\) sit on it.</p>
+
+  <h2 id="chord-tangent">How to “add” two points on a curve</h2>
+  <p>To do Diffie–Hellman or signatures on a curve, we need a way to combine two points \(P\) and \(Q\) into a third
+    point \(R = P + Q\) that obeys ordinary addition rules (order doesn’t matter, grouping doesn’t matter, and there’s
+    a “zero” and negatives). Here is the entire game in three steps:</p>
+  <ol>
+    <li><strong>Draw a straight line through \(P\) and \(Q\).</strong> Because the equation is cubic (\(x^3\)), any
+      non-vertical line that hits the curve in two points is mathematically guaranteed to hit it in exactly
+      <strong>one third point</strong>, call it \(R'\).</li>
+    <li><strong>Flip \(R'\) across the \(x\)-axis</strong> (keep \(x\), negate \(y\)). That mirror image is
+      \(R = P + Q\)!</li>
+    <li><strong>Two edge cases keep the game airtight:</strong>
+      <ul>
+        <li><strong>Adding a point to itself (\(P + P = 2P\)):</strong> use the <em>tangent line</em> that just kisses
+          the curve at \(P\), find where it hits the curve again, and flip across the \(x\)-axis.</li>
+        <li><strong>Vertical line (\(Q = -P\)):</strong> if \(P\) and \(Q\) sit directly above and below each other,
+          the line goes straight up and never hits the curve a third time. We declare it hits a single extra
+          <dfn>point at infinity</dfn>, written \(\infty\) (or \(\mathcal{O}\)). That point acts as our
+          <strong>zero</strong>: \(P + (-P) = \infty\) and \(P + \infty = P\).</li>
+      </ul>
+    </li>
+  </ol>
+  <p>Try it live! Grab \(P\) or \(Q\) on the curve below (or use the sliders), toggle <strong>Double P</strong> to see
+    the tangent line, and test <strong>Inverse</strong> to watch the vertical line shoot off to \(\infty\).</p>
+
+  <figure class="widget" data-widget="ec-real-add" aria-labelledby="w-ecreal-title">
+    <p class="widget-title" id="w-ecreal-title">Chord-and-tangent point addition over \(\mathbb{R}\)</p>
+    <div class="widget-host"></div>
+    <figcaption>Drag <strong>P</strong> (blue circle) or <strong>Q</strong> (amber square) directly on the curve, or
+      use the sliders. Switch to \(y^2 = x^3 - 2x + 2\) to see a curvier shape with the exact same addition rule.</figcaption>
+  </figure>
+
+  <h2 id="formulas">Turning the picture into four lines of algebra</h2>
+  <p>Why do we care about the algebra when the picture is so pretty? Because in the next lesson we are going to drop
+    the smooth real numbers and move onto a prime clock, where smooth pictures disappear — and <strong>these exact
+    four lines of algebra survive untouched</strong>:</p>
+  <p>For distinct points \(P = (x_1, y_1)\) and \(Q = (x_2, y_2)\) with \(x_1 \neq x_2\):</p>
+  \[ \lambda = \frac{y_2 - y_1}{x_2 - x_1}, \qquad x_3 = \lambda^2 - x_1 - x_2, \qquad y_3 = \lambda(x_1 - x_3) - y_1. \]
+  <p>For doubling \(P + P\) (with \(y_1 \neq 0\)), calculus gives the tangent slope instead:</p>
+  \[ \lambda = \frac{3x_1^2 + a}{2y_1}, \qquad x_3 = \lambda^2 - 2x_1, \qquad y_3 = \lambda(x_1 - x_3) - y_1. \]
+  <p>Take a second to appreciate how little math is in there: only addition, subtraction, multiplication, and a single
+    division. No trig, no square roots, no logarithms! And remember Chapter 1: on a prime clock, we know how to add,
+    subtract, multiply, <em>and</em> divide.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why do we reflect \(R'\) across the \(x\)-axis? <span class="hint">making an Abelian group</span></summary>
+    <div class="body">
+      <p>It’s fair to ask: why not just define \(P + Q = R'\) and skip the reflection step?</p>
+      <p>Try it! If you skipped the reflection, then \(P + \infty\) would equal \(-P\) instead of \(P\), so \(\infty\)
+        wouldn’t act like zero, and even worse, \((P + Q) + S\) wouldn’t equal \(P + (Q + S)\) (associativity breaks!).
+        Without associativity, you can’t even define “add \(P\) to itself \(k\) times” unambiguously.</p>
+      <p>Adding the reflection step makes three collinear points satisfy \(P + Q + R' = \infty\), which turns the curve
+        into a genuine <dfn>Abelian group</dfn>: closed, commutative (\(P + Q = Q + P\)), associative
+        (\((P + Q) + S = P + (Q + S)\)), with identity \(\infty\) and inverse \(-P = (x, -y)\).</p>
+      <p>One more prerequisite: the curve must have no sharp cusps or self-intersections, which is checked by the
+        discriminant \(4a^3 + 27b^2 \neq 0\). For \(y^2 = x^3 + 7\), \(4(0)^3 + 27(7)^2 = 1\,323 \neq 0\) — smooth
+        everywhere! (Fun trivia: \(y^2 = x^3 + 7\) actually has <em>zero</em> integer solutions over \(\mathbb{Z}\), a
+        19th-century theorem of Victor-Amédée Lebesgue — which is why our smooth demo uses decimals, and why switching
+        to clock math in Lesson 2 brings whole-number points right back!)</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>An elliptic curve \(y^2 = x^3 + ax + b\) is symmetric across the \(x\)-axis; Bitcoin uses \(y^2 = x^3 + 7\).</li>
+      <li>To add \(P + Q\), draw the line through them (or tangent if \(P = Q\)), find the third intersection \(R'\),
+        and reflect it across the \(x\)-axis to get \(R\).</li>
+      <li>Vertical lines meet at the point at infinity \(\infty\), which acts as zero: \(P + (-P) = \infty\).</li>
+      <li>The entire geometric rule boils down to three simple formulas using only \(+, -, \times,\) and \(\div\).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="6" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>On \(y^2 = x^3 + 7\) over the real numbers, you want to compute \(P + P\) (doubling a single point \(P\) with \(y_1 \neq 0\)). What line do you draw?</p>
+      <ol class="opts">
+        <li>A vertical line through \(P\).</li>
+        <li>The tangent line to the curve at \(P\), then reflect its other intersection across the \(x\)-axis.</li>
+        <li>A horizontal line through \(P\).</li>
+        <li>A straight line from the origin \((0, 0)\) through \(P\).</li>
+      </ol>
+      <p class="explain">When \(Q\) slides onto \(P\), the chord between them becomes the tangent line at \(P\), with
+        slope \(\lambda = (3x_1^2 + a)/(2y_1)\). You still take its third intersection with the curve and reflect
+        across the \(x\)-axis.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>If \(P = (x, y)\) is on the curve and \(Q = (x, -y)\) is its mirror image directly across the \(x\)-axis, what is \(P + Q\)?</p>
+      <ol class="opts">
+        <li>\((0, 0)\)</li>
+        <li>\((2x, 0)\)</li>
+        <li>The point at infinity \(\infty\) (the group’s identity element)</li>
+        <li>Undefined — you are not allowed to add those two points</li>
+      </ol>
+      <p class="explain">The line through \((x, y)\) and \((x, -y)\) is vertical, so it never intersects the curve a
+        third time. By definition, that gives the point at infinity \(\infty\), so \(Q = -P\) is the additive inverse
+        of \(P\).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How ECDSA signs and verifies · Chapter 7: Digital signatures · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin's original signature scheme ECDSA proves you know the private key d without revealing it, using a one-time nonce k and modular inverse.">
+  <meta property="og:title" content="How ECDSA signs and verifies · Chapter 7: Digital signatures · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin's original signature scheme ECDSA proves you know the private key d without revealing it, using a one-time nonce k and modular inverse.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="7" data-lesson="1">
+<main>
+  <h1>How ECDSA signs and verifies</h1>
+  <p class="lede">How to convince the entire planet that you hold a secret 78-digit number — without leaking a single bit of it.</p>
+
+  <h2 id="problem">Handwritten signatures are terrible</h2>
+  <p>A handwritten signature is the same scribble on every document. If you sign a check for $10, anyone with a photocopier can lift your scribble and paste it onto a check for $10,000.</p>
+  <p>A cryptographic signature has to be completely different: it must depend on <em>both</em> your secret private key \(d\) and the exact bytes of the message (your Bitcoin transaction). Change one satoshi or one letter of the destination address, and the signature must turn into useless confetti.</p>
+  <p>From 2009 onward, Bitcoin has used <strong>ECDSA</strong> — the Elliptic Curve Digital Signature Algorithm — running on the curve <code>secp256k1</code> (order \(n \approx 2^{256}\)).</p>
+
+  <h2 id="numbers-first">Walk through it with small numbers first</h2>
+  <p>Before throwing 78-digit integers around, let's watch ECDSA on our tiny toy curve \(y^2 = x^3 + 7\) over \(\mathbb{F}_{97}\), which has \(n = 79\) points and generator \(G = (1, 28)\).</p>
+  <p>Suppose your secret key is \(d = 17\). Your public key is the point \(Q = 17 \cdot G\). Now you want to sign a message whose hash is \(z = 42\):</p>
+  <ol>
+    <li><strong>Pick a fresh random secret nonce \(k\)</strong> between 1 and \(n - 1\). Say \(k = 23\).</li>
+    <li><strong>Turn \(k\) into a curve point</strong> \(R = k \cdot G = 23 \cdot G\), and keep its x-coordinate mod \(n\): call it \(r = R_x \bmod n\). Think of \(r\) as a public commitment to your secret \(k\).</li>
+    <li><strong>Mix \(z\), \(r\), \(d\), and \(k\) into one number \(s\):</strong>
+      \[ s = k^{-1}(z + r \cdot d) \bmod n. \]
+      Notice why we learned modular inverses back in chapter 1! Because \(n\) is prime, every non-zero \(k\) has an inverse \(k^{-1} \bmod n\).</li>
+  </ol>
+  <p>Your signature is just the pair \((r, s)\). You publish the message, your public key \(Q\), and \((r, s)\). You throw \(k\) straight into the volcano and never reveal \(d\).</p>
+
+  <h2 id="verify">How any stranger verifies it</h2>
+  <p>Now Bob — or every Bitcoin full node on Earth — checks your signature using <em>only</em> public values \((z, Q, r, s)\). No \(d\), no \(k\).</p>
+  <p>Bob computes \(w = s^{-1} \bmod n\), splits it into two weights \(u_1 = z \cdot w \bmod n\) and \(u_2 = r \cdot w \bmod n\), and computes the curve point</p>
+  \[ X = u_1 \cdot G + u_2 \cdot Q. \]
+  <p>Wait — why on earth does \(X\) land back on your secret point \(R = k \cdot G\)? Substitute \(Q = d \cdot G\) and factor out \(G\):</p>
+  \[ X = (z \cdot s^{-1}) \cdot G + (r \cdot s^{-1}) \cdot (d \cdot G) = s^{-1}(z + r \cdot d) \cdot G. \]
+  <p>And since you built \(s = k^{-1}(z + r \cdot d)\), flipping it gives \(s^{-1}(z + r \cdot d) \equiv k \pmod n\)! So</p>
+  \[ X = k \cdot G = R, \quad \text{and therefore } X_x \bmod n = r. \]
+  <p>Magic? No — just distributivity on an elliptic curve. The signer hid \(d\) behind the random mask \(k\), and the verifier's equation cancels \((z + r \cdot d)\) cleanly to reconstruct \(R\) without ever learning \(k\) or \(d\).</p>
+
+  <figure class="widget" data-widget="sig-playground" aria-labelledby="w-sigplay-title">
+    <p class="widget-title" id="w-sigplay-title">Live secp256k1 signature workbench (ECDSA &amp; Schnorr)</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: sign the default message, then click <strong>Tamper message</strong> or <strong>Flip 1 hex digit</strong> in the signature and watch verification snap to <strong>✗ Invalid</strong>. Switch to <strong>Schnorr (BIP-340)</strong> to preview lesson 3.</figcaption>
+  </figure>
+
+  <aside class="callout note">
+    <p><span class="label">Why Bitcoin signatures are 70–72 bytes, not 64:</span> raw \((r, s)\) is two 32-byte integers (64 bytes).
+      Legacy and SegWit v0 Bitcoin transactions wrap them in an old ASN.1 <strong>DER</strong> envelope (header bytes plus an extra <code>0x00</code> pad whenever the top bit is 1 so it isn't read as negative), plus a 1-byte sighash flag. Taproot's Schnorr signatures finally drop DER and stay a crisp 64 bytes.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: low-S normalisation and signature malleability <span class="hint">BIP-62 / BIP-146</span></summary>
+    <div class="body">
+      <p>Look closely at the verification equation: if \((r, s)\) is a valid ECDSA signature, what happens if a stranger replaces \(s\) with \(n - s\)?</p>
+      <p>Replacing \(s\) with \(-s \bmod n\) negates both \(u_1\) and \(u_2\), which reflects the reconstructed point \(X\) across the x-axis to \(-X = (X_x, p - X_y)\). Its x-coordinate \(X_x\) is <em>unchanged</em>! So \((r, n - s)\) is also a mathematically valid signature for the exact same message — and anyone can compute it without knowing your private key.</p>
+      <p>Before SegWit, flipping \(s \to n - s\) changed a transaction's <code>txid</code> while keeping it valid — a headache known as <strong>transaction malleability</strong>. To shut down that third-party trick, Bitcoin nodes enforce the <strong>low-S rule</strong> (BIP-62 / BIP-146): wallets always pick whichever of \(s\) or \(n - s\) is \(\le n/2\). You can see that exact <code>if (lowS &amp;&amp; s &gt; n / 2n) s = n - s;</code> line in <code>assets/js/lib/ecdsa.js</code>.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>ECDSA signs a message hash \(z\) by picking a secret nonce \(k\), setting \(r = (k \cdot G)_x \bmod n\), and computing \(s = k^{-1}(z + r \cdot d) \bmod n\).</li>
+      <li>Any node verifies \((r, s)\) using only the public key \(Q\): compute \(X = (z s^{-1})G + (r s^{-1})Q\) and check \(X_x \bmod n = r\).</li>
+      <li>Altering a single bit of the message or signature breaks the check immediately, and Bitcoin's low-S rule prevents third parties from flipping \(s\) to \(n - s\).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="7" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>When a Bitcoin node verifies an ECDSA signature \((r, s)\), which secret values does the node need?</p>
+      <ol class="opts">
+        <li>Both the signer's private key \(d\) and the nonce \(k\)</li>
+        <li>Only the nonce \(k\), so it can check \(R = k \cdot G\)</li>
+        <li>Neither — it uses only public data: the message hash \(z\), the public key \(Q\), and \((r, s)\)</li>
+        <li>The private key \(d\), encrypted with SHA-256</li>
+      </ol>
+      <p class="explain">Verification computes \(X = (z s^{-1})G + (r s^{-1})Q\) using only public values. The secret \(d\) and \(k\) never leave the signer's wallet.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>What happens if you change a single character of a signed message — say, paying <code>0.50 BTC</code> instead of <code>0.5 BTC</code> — while keeping the same ECDSA signature?</p>
+      <ol class="opts">
+        <li>It still verifies if the numerical value is the same</li>
+        <li>Verification fails because SHA-256 produces a completely different hash \(z\), so \((z s^{-1})G + (r s^{-1})Q\) lands on an unrelated curve point</li>
+        <li>Verification succeeds only on Taproot</li>
+        <li>The verifier automatically adjusts \(s\) to match</li>
+      </ol>
+      <p class="explain">Thanks to SHA-256's avalanche effect, changing even one byte turns \(z\) into a completely different 256-bit number, so \(X_x \bmod n\) will not match \(r\).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

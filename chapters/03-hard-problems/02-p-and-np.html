@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The map of P, NP, and the mysterious middle · Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What P, NP, NP-complete, and NP-intermediate actually mean, why NP does not mean 'non-polynomial', and why cryptography needs average-case hardness.">
+  <meta property="og:title" content="The map of P, NP, and the mysterious middle · Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What P, NP, NP-complete, and NP-intermediate actually mean, why NP does not mean 'non-polynomial', and why cryptography needs average-case hardness.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="3" data-lesson="2">
+<main>
+  <h1>The map of P, NP, and the mysterious middle</h1>
+  <p class="lede">Every developer has heard of "P vs NP." Most people get two crucial details backwards — and the second one is the exact reason quantum computers threaten Bitcoin.</p>
+
+  <h2 id="p-and-np">P and NP in plain English</h2>
+  <p>In Lesson 1 we split the world into problems you can <em>solve</em> fast and problems you can <em>check</em> fast. Complexity theory turns that split into two famous buckets:</p>
+  <ul>
+    <li><strong><span class="t-classical">P</span> (Polynomial time):</strong> problems you can <em>solve from scratch</em> in time bounded by a polynomial in the input's bit length \(n\) — like \(n\), \(n^2\), or \(n^3\). Sorting a list, multiplying two 2048-bit numbers, running Euclid's GCD, and testing whether a 300-digit number is prime are all in <strong>P</strong>.</li>
+    <li><strong>NP (Nondeterministic Polynomial time):</strong> problems where a "yes" answer has a short witness you can <em>verify</em> in polynomial time. Every problem in <strong>P</strong> is automatically in <strong>NP</strong> (if you can solve it fast yourself, you can certainly check someone else's answer fast!).</li>
+  </ul>
+
+  <aside class="callout warn">
+    <p><span class="label">Myth buster:</span> <strong>NP does NOT stand for "Not Polynomial"!</strong>
+      Sorting a list is in NP! Adding two numbers is in NP! The "N" stands for <em>Nondeterministic</em> — a historical name for a theoretical machine that could magically guess the right witness and verify it in polynomial time. Think of NP simply as <strong>"fast to check."</strong></p>
+  </aside>
+
+  <p>The million-dollar Millennium Prize question — <strong>does \(\mathrm{P} = \mathrm{NP}\)?</strong> — asks whether every problem whose answer is fast to check is <em>also</em> fast to solve from scratch. Almost every mathematician and cryptographer bets \(\mathrm{P} \neq \mathrm{NP}\). If someone proved \(\mathrm{P} = \mathrm{NP}\) tomorrow, you could turn any signature verifier into a signature forger in polynomial time, and nearly all modern cryptography would evaporate.</p>
+
+  <h2 id="np-complete-and-middle">The bosses (NP-complete) and the mysterious middle</h2>
+  <p>Inside NP sits a club of heavyweight champions called <strong>NP-complete</strong> problems — including <strong>3-SAT</strong>, <strong>Subset Sum</strong>, and <strong>Graph 3-Coloring</strong>. They share a wild property discovered by Cook and Levin in 1971: <em>every single problem in NP can be translated ("reduced") into any NP-complete problem in polynomial time.</em> Crack one NP-complete problem fast, and you automatically crack all of NP.</p>
+  <p>So obviously cryptography must be built on NP-complete problems, right? <strong>Surprise: almost none of today's cryptography is!</strong></p>
+  <p>Neither <strong>Integer Factoring</strong> (RSA) nor the <strong>Discrete Logarithm</strong> (Diffie–Hellman and Bitcoin's elliptic curves) is believed to be NP-complete. Instead, assuming \(\mathrm{P} \neq \mathrm{NP}\), they live in a quiet middle band called <strong>NP-intermediate</strong> — harder than P, yet not hard enough to be NP-complete.</p>
+
+  <h2 id="worst-vs-average">Why crypto skips NP-complete: worst-case vs. average-case</h2>
+  <p>Why didn't cryptographers just build Bitcoin out of 3-SAT or Subset Sum? Two reasons:</p>
+  <ol>
+    <li><strong>NP-completeness only guarantees <em>worst-case</em> hardness.</strong> It says <em>some</em> carefully engineered instances of 3-SAT are nasty. It says nothing about a <em>random</em> instance! In fact, industrial SAT solvers chew through huge random formulas in milliseconds. Cryptography needs <strong>average-case hardness</strong>: a key picked at random by your wallet app must be hard almost 100% of the time, not just once in a blue moon.</li>
+    <li><strong>Public-key crypto needs mathematical structure.</strong> To make keys that lock and unlock (or sign and verify), you need algebraic machinery like modular exponentiation or elliptic curve addition. Early attempts to bolt a trapdoor onto NP-complete Subset Sum (like the 1978 Merkle–Hellman knapsack scheme) accidentally made the generated keys easy to unwind — and were broken within four years.</li>
+  </ol>
+
+  <p>Explore the map below. Click any problem chip (or dot on the diagram) to inspect its hardness — and hit <strong>Toggle: What if P = NP?</strong> to watch what happens if the walls collapse:</p>
+
+  <figure class="widget" data-widget="complexity-map" aria-labelledby="w-cmap-title">
+    <p class="widget-title" id="w-cmap-title">Interactive map of P, NP-intermediate, and NP-complete</p>
+    <div class="widget-host"></div>
+    <figcaption>Notice the purple middle band (<strong>NP-intermediate</strong>): that algebraic sweet spot gave us RSA and Bitcoin's elliptic curves — and, as we will see in Chapter 9 and Chapter 10, it is also where <span class="t-quantum">quantum computers</span> carve out their biggest win.</figcaption>
+  </figure>
+
+  <p>Hold onto that picture. When headlines scream <em>"Quantum computers solve NP problems!"</em> they are mixing up two completely different regions of this map. <span class="t-quantum">Quantum computers</span> are <strong>not</strong> believed to solve NP-complete problems in polynomial time. They punch a very specific hole through the structured NP-intermediate problems — factoring and discrete logarithms — while leaving most of NP (and hash functions like SHA-256) standing.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why factoring is probably not NP-complete <span class="hint">NP ∩ co-NP &amp; Ladner's theorem</span></summary>
+    <div class="body">
+      <p>In 1975, Richard Ladner proved a remarkable theorem: <em>if \(\mathrm{P} \neq \mathrm{NP}\), then NP-intermediate cannot be empty</em> — there must be infinitely many problems strictly between P and NP-complete.</p>
+      <p>Why do theorists suspect Integer Factoring sits there rather than in NP-complete? Look at its mirror class, <strong>co-NP</strong> — the set of problems where a <em>"no"</em> answer has a short, fast-to-check proof:</p>
+      <ul>
+        <li>Ask: <em>"Does \(N\) have a prime factor below \(k\)?"</em></li>
+        <li>If the answer is <strong>yes</strong>, the witness is a factor \(p \le k\) dividing \(N\). Easy to check → in <strong>NP</strong>.</li>
+        <li>If the answer is <strong>no</strong>, the witness is the complete prime factorization \(N = p_1 p_2 \cdots p_m\) where every \(p_i > k\), plus a fast primality proof (Pratt certificate or AKS) that each \(p_i\) really is prime. Multiply them to get \(N\), check every \(p_i > k\) → easy to check → in <strong>co-NP</strong>!</li>
+      </ul>
+      <p>That puts factoring inside \(\mathrm{NP} \cap \mathrm{co\text{-}NP}\). If an NP-complete problem were ever found inside \(\mathrm{co\text{-}NP}\), it would force \(\mathrm{NP} = \mathrm{co\text{-}NP}\), collapsing the entire polynomial hierarchy — an outcome most complexity theorists view as nearly as shocking as \(\mathrm{P} = \mathrm{NP}\).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li><strong>P</strong> means fast to solve; <strong>NP</strong> means fast to verify (not "non-polynomial"!). Every problem in P is also in NP.</li>
+      <li><strong>NP-complete</strong> problems are the hardest in NP, but they only guarantee <em>worst-case</em> hardness; cryptography needs <em>average-case</em> hardness for randomly chosen keys.</li>
+      <li>Factoring (RSA) and discrete logarithms (Bitcoin) likely live in <strong>NP-intermediate</strong> — structured enough for public-key crypto, and structured enough for Shor's quantum algorithm to attack later.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="3" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Which statement about the complexity class NP is actually true?</p>
+      <ol class="opts">
+        <li>NP stands for "Non-Polynomial" and contains only problems that take exponential time.</li>
+        <li>NP contains every problem whose "yes" answers can be verified in polynomial time — including everything in P.</li>
+        <li>Quantum computers can solve every problem in NP in polynomial time.</li>
+        <li>All cryptographic schemes are built exclusively from NP-complete problems.</li>
+      </ol>
+      <p class="explain">NP stands for <em>Nondeterministic Polynomial</em> time — equivalently, problems with a polynomial-time verifier. Everything in P is trivially in NP too. Quantum computers are not believed to solve NP-complete problems fast, and RSA/Bitcoin rely on structured NP-intermediate problems, not NP-complete ones.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Why isn't "this problem is NP-complete" automatically enough to build a secure cryptosystem from it?</p>
+      <ol class="opts">
+        <li>NP-complete problems are impossible to verify on ordinary CPUs.</li>
+        <li>NP-complete problems can only use prime numbers.</li>
+        <li>NP-complete problems have already been proven to be inside P.</li>
+        <li>NP-completeness only guarantees hardness in the <em>worst case</em>, whereas cryptography requires randomly generated keys to be hard on <em>average</em>.</li>
+      </ol>
+      <p class="explain">Worst-case hardness only promises that <em>some</em> cleverly constructed instances are hard. For a wallet generating random keys, almost every typical instance must be hard — and adding a key trapdoor to an NP-complete puzzle often destroys that hardness.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

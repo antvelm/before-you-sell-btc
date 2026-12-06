@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The discrete logarithm problem · Chapter 5: Diffie–Hellman &amp; the discrete log · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Attacking g^x ≡ y (mod p): brute force O(p) vs Baby-Step Giant-Step O(√p), why index calculus forces 2048-bit mod-p primes, and why elliptic curves stay at 256 bits.">
+  <meta property="og:title" content="The discrete logarithm problem · Chapter 5: Diffie–Hellman &amp; the discrete log · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Attacking g^x ≡ y (mod p): brute force O(p) vs Baby-Step Giant-Step O(√p), why index calculus forces 2048-bit mod-p primes, and why elliptic curves stay at 256 bits.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="5" data-lesson="3">
+<main>
+  <h1>The discrete logarithm problem</h1>
+  <p class="lede">Brute force isn’t Eve’s only move. A clever square-root trick cuts the work dramatically — and for plain mod-\(p\) numbers, an even sharper shortcut exists.</p>
+
+  <h2 id="what-is-dlog">Ordinary logs vs. discrete logs</h2>
+  <p>In high school, if someone told you \(5^x = 15\,625\), you’d tap \(\log_5(15\,625)\) on a calculator and get
+    \(x = 6\) in a heartbeat. Why is an ordinary logarithm so easy? Because \(5^x\) grows <em>smoothly</em>: if your
+    guess gives a number that’s too small, you nudge \(x\) up; too big, nudge \(x\) down. Binary search nails it in a
+    few steps.</p>
+  <p>Now put that same equation on a prime clock: \(5^x \equiv 8 \pmod{23}\). Wrap-around destroys monotonicity.
+    \(5^1 = 5\), \(5^2 = 2\), \(5^3 = 10\), \(5^4 = 4\), \(5^5 = 20\), \(5^6 = 8\). There is no “warmer” or
+    “colder”. Finding \(x\) from \(g, p,\) and \(y = g^x \bmod p\) is the <dfn>discrete logarithm problem (DLP)</dfn>.</p>
+
+  <h2 id="bsgs">Beating brute force: Baby-Step Giant-Step</h2>
+  <p>On a clock with \(p = 1\,000\,003\) hours, naive brute force tries \(x = 1, 2, 3, \dots\) — about half a million
+    guesses on average, up to a million in the worst case (\(O(p)\)).</p>
+  <p>In 1971, Daniel Shanks noticed a gorgeous meet-in-the-middle shortcut called <dfn>Baby-Step Giant-Step (BSGS)</dfn>.
+    Pick a stride size \(m = \lceil \sqrt{p - 1} \rceil\) — for a million-hour clock, \(m\) is just <strong>1,000</strong>!
+    Any secret exponent \(x\) can be written as a grid coordinate:</p>
+  \[ x = i \cdot m + j, \qquad 0 \le j < m,\quad 0 \le i \le m. \]
+  <p>Rewrite \(g^x \equiv y \pmod p\) by moving the \(i \cdot m\) part to the other side:</p>
+  \[ g^j \equiv y \cdot (g^{-m})^i \pmod p. \]
+  <p>Now solve it in two tiny loops instead of one huge one:</p>
+  <ol>
+    <li><strong>Baby steps (1,000 steps):</strong> compute \(g^0, g^1, g^2, \dots, g^{m-1} \bmod p\) and store every
+      pair \((g^j, j)\) in a hash table.</li>
+    <li><strong>Giant steps (at most 1,000 steps):</strong> start at \(y\) and repeatedly multiply by \(g^{-m} \bmod p\),
+      checking whether the current value appears in your baby-step table. The instant it collides at step \(i\) with
+      stored entry \(j\), you’ve cracked it: \(x = i \cdot m + j\)!</li>
+  </ol>
+  <p>Instead of 1,000,000 steps, you do at most <strong>2,000</strong>. Watch the gap explode as you bump the clock
+    from 23 up to 10,000,019 below:</p>
+
+  <figure class="widget" data-widget="dlog-bruteforce" aria-labelledby="w-dlog-title">
+    <p class="widget-title" id="w-dlog-title">Brute force vs. Baby-Step Giant-Step</p>
+    <div class="widget-host"></div>
+    <figcaption>Click <strong>p = 10,000,019</strong> and watch BSGS finish in milliseconds (~3,163 baby steps + ~2,420
+      giant steps) while brute force takes millions of multiplications.</figcaption>
+  </figure>
+
+  <h2 id="why-2048">The twist: why mod-\(p\) keys are huge, and Bitcoin’s are tiny</h2>
+  <p>At first glance, BSGS looks like it only cuts the bit length in half: to get 128-bit classical security
+    (\(\sim 2^{128}\) operations to crack), you’d think a 256-bit prime \(p\) would be plenty, since
+    \(\sqrt{2^{256}} = 2^{128}\).</p>
+  <p>For plain numbers modulo \(p\), <strong>that is dangerously wrong!</strong></p>
+  <p>Plain integers have extra structure that attackers can exploit: they factor into small primes (\(2, 3, 5, 7, \dots\)).
+    A family of algorithms called <dfn>index calculus</dfn> (culminating in the <dfn>Number Field Sieve</dfn>) harvests
+    thousands of “smooth” modular powers that factor cleanly into small primes, solves a giant linear system for the
+    discrete logs of those small primes, and then cracks any target \(y\) far faster than \(\sqrt{p}\).</p>
+  <ul>
+    <li>A 256-bit plain mod-\(p\) discrete log can be cracked on a laptop.</li>
+    <li>To achieve <strong>~128-bit classical security</strong> with plain mod-\(p\) Diffie–Hellman, standards require
+      a prime of at least <strong>2048 to 3072 bits</strong> (over 600–900 decimal digits!).</li>
+  </ul>
+  <p>Now here is the punchline that leads straight into Chapter 6: <strong>Diffie–Hellman doesn’t actually care that
+    you used numbers mod \(p\)!</strong> It works in <em>any</em> finite group where “mixing” commutes and is hard to
+    reverse. If you swap plain numbers mod \(p\) for points on an <strong>elliptic curve</strong>, there is no notion
+    of “factoring a point into small prime points”, so index calculus completely breaks down. The best known
+    <span class="t-classical">classical</span> attack stays stuck at \(\sim \sqrt{n}\) (Pollard’s rho / BSGS) — which
+    lets Bitcoin get 128-bit classical security from sleek, compact <strong>256-bit</strong> keys.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: Pollard’s rho &amp; why BSGS runs out of RAM first <span class="hint">O(√p) time, O(1) memory</span></summary>
+    <div class="body">
+      <p>Baby-Step Giant-Step takes \(O(\sqrt{p})\) time <em>and</em> \(O(\sqrt{p})\) memory to hold the baby-step
+        table. For a 256-bit elliptic curve, storing \(2^{128}\) table entries would require more memory than there are
+        atoms on Earth (by several orders of magnitude).</p>
+      <p>In 1978, John Pollard fixed the memory problem with <dfn>Pollard’s rho algorithm</dfn>. Instead of storing a
+        giant table, you take a deterministic pseudo-random walk through the group using two pointers — a tortoise
+        moving one step at a time and a hare moving two steps at a time — until they collide (a birthday collision in
+        about \(\sqrt{\pi n / 2}\) steps). Each walk tracks \(g^a y^b\), so a collision \(g^{a_1} y^{b_1} = g^{a_2} y^{b_2}\)
+        immediately gives \(x = (a_1 - a_2)(b_2 - b_1)^{-1} \bmod n\), using <strong>constant memory</strong>.</p>
+      <p>Pollard’s rho is even easy to parallelize across thousands of GPUs — yet \(2^{128}\) operations is still so
+        immense that all classical computers on Earth combined can’t dent a 256-bit elliptic-curve key. Only a
+        fault-tolerant <span class="t-quantum">quantum</span> computer running Shor’s algorithm (chapter 10) breaks
+        the \(O(\sqrt{n})\) wall and drops the cost to polynomial time.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>The discrete logarithm problem asks for \(x\) given \(g, p,\) and \(y = g^x \bmod p\).</li>
+      <li>Baby-Step Giant-Step (and constant-memory Pollard’s rho) beats brute force by a square root: \(O(\sqrt{p})\)
+        instead of \(O(p)\).</li>
+      <li>Plain mod-\(p\) numbers also fall to sub-exponential index calculus, requiring ≥ 2048-bit primes; elliptic
+        curves dodge index calculus, so 256-bit keys stay at ~\(2^{128}\) classical security.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="5" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>On a prime clock with \(p \approx 10\,000\,000\) hours, roughly how many steps does Baby-Step Giant-Step need
+        in the worst case to find \(x\) in \(g^x \equiv y \pmod p\)?</p>
+      <ol class="opts">
+        <li>About 10,000,000 steps</li>
+        <li>About 6,300 steps (roughly \(2\sqrt{p}\))</li>
+        <li>About 24 steps (roughly \(\log_2 p\))</li>
+        <li>About 100,000,000 steps</li>
+      </ol>
+      <p class="explain">BSGS sets \(m = \lceil\sqrt{p - 1}\rceil \approx 3\,163\), builds a table of \(m\) baby steps,
+        and takes at most \(m\) giant steps — about \(2\sqrt{p} \approx 6\,326\) multiplications total, compared to
+        10,000,000 for brute force.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why does classical mod-\(p\) Diffie–Hellman need 2048–3072 bit primes for ~128-bit security, whereas Bitcoin’s
+        elliptic curve only needs 256-bit keys?</p>
+      <ol class="opts">
+        <li>Elliptic curves are immune to Baby-Step Giant-Step and Pollard’s rho.</li>
+        <li>Mod-\(p\) arithmetic cannot be computed on 64-bit CPUs without padding to 2048 bits.</li>
+        <li>Plain integers mod \(p\) are vulnerable to sub-exponential index calculus attacks, while no comparable shortcut is known for elliptic curves.</li>
+        <li>Bitcoin only needs 64-bit classical security because blocks are mined every 10 minutes.</li>
+      </ol>
+      <p class="explain">Both groups are hit by generic \(O(\sqrt{n})\) attacks like BSGS and Pollard’s rho. Plain
+        integers mod \(p\) are <em>additionally</em> hit by index calculus / Number Field Sieve because integers factor
+        into small primes — forcing huge 2048–3072 bit primes to stay safe classically.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

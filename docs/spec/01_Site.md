@@ -21,7 +21,7 @@ The trigger was the December 2026 "quantum scare".
 | Record | Topic | Summary |
 |---|-------|----------|
 | [BYS-OD-1](../decisions/BYS-OD-1_Audience_Is_Curious_Developers.md) | Audience | Curious developers and tech people with high-school algebra. They may have forgotten modular arithmetic and have no physics. Deep dives go up to student level. |
-| [BYS-OD-2](../decisions/BYS-OD-2_Fifteen_Chapters_Bitcoin_Before_Quantum.md) | Curriculum | 15 pages, one per chapter, in the order below. Bitcoin basics come before quantum. |
+| [BYS-OD-2](../decisions/BYS-OD-2_Fifteen_Chapters_Bitcoin_Before_Quantum.md) | Curriculum | 15 chapters (0–14) in the order below, split into short lessons ([BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md)). Bitcoin basics come before quantum. |
 | [BYS-OD-3](../decisions/BYS-OD-3_Static_Site_No_Build_No_Dependencies.md) | Tech | Static HTML/CSS/vanilla ES modules, **no build step, no runtime dependencies**. KaTeX vendored. Self-hosted on the owner's server (Caddy) at `antvelm.net/before-you-sell-btc`. |
 | [BYS-OD-4](../decisions/BYS-OD-4_MIT_Code_CC_BY_Content.md) | License | Code **MIT**, content **CC BY 4.0**. |
 | [BYS-OD-5](../decisions/BYS-OD-5_Title_Read_This_Before_You_Sell.md) | Name | Title **"Read This Before You Sell Your Bitcoin"**, subtitle "How the cryptography actually works, for people who don't have time to learn it". Slug/repo `antvelm/before-you-sell-btc`, public. |
@@ -30,7 +30,7 @@ The trigger was the December 2026 "quantum scare".
 | [BYS-OD-8](../decisions/BYS-OD-8_No_Backend.md) | Backend | None. Progress lives in localStorage. Any live data is fetched client-side from public APIs. A caching backend only if needed later. |
 | [BYS-OD-9](../decisions/BYS-OD-9_Friendly_Cheeky_No_Profanity.md) | Tone | Friendly, slightly cheeky expert who never talks down. **No profanity.** |
 | [BYS-OD-10](../decisions/BYS-OD-10_Not_Advice_And_Neutral_On_Debates.md) | Stance | "Not financial advice" on the landing page and in Ch 13. Contested questions (freeze coins? how near is the threat?) get each side's best argument with sources, and no verdict. |
-| [BYS-OD-11](../decisions/BYS-OD-11_Three_Reading_Layers.md) | Layers | Every chapter: **TL;DR box** (3 bullets + "what this means for your BTC") → main text with widgets → collapsible **🔬 Deep dives** → 3-question self-check. Progress tracked locally, no accounts. |
+| [BYS-OD-11](../decisions/BYS-OD-11_Three_Reading_Layers.md) | Layers | Every chapter: **TL;DR box** (3 bullets + "what this means for your BTC") on the overview → short lessons with widgets → collapsible **🔬 Deep dives** → takeaway + 1–2 question check per lesson ([BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md)). Progress tracked locally, no accounts. |
 | [BYS-OD-12](../decisions/BYS-OD-12_Real_Math_In_The_Browser.md) | Interactivity | Real BigInt secp256k1 key → address, sign/verify ("never use for real funds"); toy RSA and a toy curve over GF(97); a ~10–15 qubit state-vector simulator (interference, Grover, Shor on 15 and 21); Lamport signatures incl. the key-reuse failure. Hand-written, readable helpers tested against official vectors. |
 | [BYS-OD-13](../decisions/BYS-OD-13_Current_Events_In_One_Dated_File.md) | Currency | Ch 0 opens with "The December 2026 scare, decoded". Ch 13 has a dated "State of play" backed by `data/state-of-play.json`, with a source and an as-of date on every claim. |
 | [BYS-OD-14](../decisions/BYS-OD-14_Pull_Based_Deploy_From_Live_Branch.md) | Deploy | **Pull-based.** GitHub Action runs syntax check, `npm test` and the link check on push to `main`, and only on green fast-forwards the `live` branch. A systemd timer on the server pulls `live` about once a minute and publishes the repo root. No server credentials on GitHub. See [02_Deploy](02_Deploy.md). |
@@ -40,6 +40,7 @@ The trigger was the December 2026 "quantum scare".
 | [BYS-OD-18](../decisions/BYS-OD-18_Public_Corrections_Via_Issues.md) | Corrections | "Spotted an error? Open an issue" link in every footer (pre-filled with the chapter). `CONTRIBUTING.md`. |
 | [BYS-OD-19](../decisions/BYS-OD-19_Official_Test_Vectors_Gate_Deploy.md) | Verification | `node:test` against NIST/RFC/BIP vectors; CI blocks deploy on failure. |
 | [BYS-OD-20](../decisions/BYS-OD-20_Credit_As_antvelm.md) | Credit | "by antvelm", linked to GitHub. |
+| [BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md) | Lessons *(open)* | Each chapter is an overview page (TL;DR + lesson list) plus 5–10-minute lessons, each with a "You now know" takeaway and a 1–2 question check. |
 
 ## Chapters
 

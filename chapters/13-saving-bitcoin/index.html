@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 13: Saving Bitcoin: the state of play · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Which Bitcoin coins are actually exposed to a future quantum computer, what BIP-360, BIP-361 and SHRINCS propose, the coin-freeze debate, and the mempool race.">
+  <meta property="og:title" content="Chapter 13: Saving Bitcoin: the state of play · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Which Bitcoin coins are actually exposed to a future quantum computer, what BIP-360, BIP-361 and SHRINCS propose, the coin-freeze debate, and the mempool race.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="13">
+<main>
+  <p class="kicker">Chapter 13 · <span class="tag pq">post-quantum</span></p>
+  <h1>Saving Bitcoin: the state of play</h1>
+  <p class="lede">You now know the math of keys, curves, Shor, Grover, and post-quantum signatures. Time to look at the live Bitcoin network: which coins are exposed, what upgrade proposals exist, why freezing old coins splits the room, and what good key hygiene actually buys you.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>About 30% of Bitcoin's supply (6.04M–6.9M BTC) has an exposed public key on-chain today</strong> — mostly from reused addresses (4.12M BTC) plus structurally exposed outputs like early P2PK and Taproot (1.92M BTC). The other ~70% sits behind a cryptographic hash at rest.</li>
+      <li><strong>Bitcoin has active draft proposals, not yet merged consensus code:</strong> BIP-360 (P2MR) removes long exposure, BIP-361 sketches a multi-year sunset, hash-based schemes like SHRINCS and NIST standards (ML-DSA, SLH-DSA) are under evaluation, and nine core developers made post-quantum signatures their top priority in December 2026.</li>
+      <li><strong>The hardest problem is social, not mathematical:</strong> deciding whether to freeze ~1.7M+ unmigrated early coins pits property rights against monetary stability — and even fresh hashed addresses face a short-exposure mempool race once fast quantum hardware exists.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> no quantum computer today can break a 256-bit Bitcoin key (the largest public quantum ECC break is 15 bits), so there is no emergency today — and panic-moving into unvetted "quantum-safe" schemes is a bigger hazard than Shor's algorithm right now. Still, understanding address reuse, output types, and real engineering milestones keeps you calm and prepared.</p>
+  </section>
+
+  <aside class="callout note">
+    <p><span class="label">Not financial advice &amp; strictly neutral on debates:</span> this chapter explains engineering proposals, on-chain measurements, and probability math — not what you should buy, hold, or sell. Every fast-moving number loads live from <code>data/state-of-play.json</code> with its date and primary source, and on contested questions like freezing unmigrated coins we present each side's best arguments with zero verdict.</p>
+  </aside>
+
+  <p>This chapter comes in four short lessons of 5 to 10 minutes each. You will inspect the live supply breakdown, filter the actual BIPs and NIST standards, weigh all sides of the freeze debate, and simulate a quantum mempool race.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

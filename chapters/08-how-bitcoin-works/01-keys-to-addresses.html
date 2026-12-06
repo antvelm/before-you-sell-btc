@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From private key to Bitcoin address · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Trace a real secp256k1 private key all the way to WIF, compressed and x-only public keys, HASH160, and P2PK, P2PKH (1…), P2WPKH (bc1q…), and Taproot P2TR (bc1p…) addresses.">
+  <meta property="og:title" content="From private key to Bitcoin address · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Trace a real secp256k1 private key all the way to WIF, compressed and x-only public keys, HASH160, and P2PK, P2PKH (1…), P2WPKH (bc1q…), and Taproot P2TR (bc1p…) addresses.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="8" data-lesson="1">
+<main>
+  <h1>From private key to Bitcoin address</h1>
+  <p class="lede">Every Bitcoin wallet begins with one random 256-bit number — and turns it into four very different kinds of locks on the blockchain.</p>
+
+  <h2 id="pipeline">One number, four destinations</h2>
+  <p>Start with the world's worst secret: private key \(d = 1\). (Nobody should ever use \(d = 1\) for real coins — bots watch it 24/7 — which makes it Bitcoin's favourite test vector!)</p>
+  <p>Multiply by the generator point \(G\) on <code>secp256k1</code>: \(Q = 1 \cdot G = G\). Compress it to 33 bytes (<code>02</code> for even \(y\), followed by the 32-byte x-coordinate). Run <code>HASH160</code> = <code>RIPEMD-160(SHA-256(Q))</code>, slap on version byte <code>0x00</code> and a 4-byte <code>SHA-256d</code> checksum, and write the result in Base58 (an alphabet that drops look-alike characters <code>0</code>, <code>O</code>, <code>I</code>, and <code>l</code>).</p>
+  <p>Out pops a famous string you can literally look up on any block explorer: <code>1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH</code>.</p>
+  <p>Over seventeen years, Bitcoin added three more ways to lock coins to that same key — and the difference between them is the single most important detail for quantum risk:</p>
+  <ul>
+    <li><strong><code>P2PK</code> (2009 Satoshi era):</strong> no address string at all — early coinbase rewards wrote the raw public key \(Q\) straight into the output script. <strong>Public key exposed at rest.</strong></li>
+    <li><strong><code>P2PKH</code> (Legacy <code>1…</code>):</strong> locks to <code>HASH160(Q)</code> via Base58Check. <strong>Public key hidden until spent.</strong></li>
+    <li><strong><code>P2WPKH</code> (Native SegWit v0 <code>bc1q…</code>):</strong> locks to the same 20-byte <code>HASH160(Q)</code>, encoded with Bech32 (lower fees, better typo detection). <strong>Public key hidden until spent.</strong></li>
+    <li><strong><code>P2TR</code> (Taproot v1 <code>bc1p…</code>):</strong> tweaks the 32-byte x-only public key \(P\) into \(Q' = P + \text{TapTweak}(P) \cdot G\) and encodes \(Q'\) directly in Bech32m. <strong>Tweaked public key exposed at rest!</strong></li>
+  </ul>
+
+  <figure class="widget" data-widget="btc-key-pipeline" aria-labelledby="w-kp-title">
+    <p class="widget-title" id="w-kp-title">Live Bitcoin key → address pipeline (real secp256k1)</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: start with <strong>Private key = 1</strong> to verify the famous test vector <code>1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH</code>, then click <strong>Random 256-bit key</strong> and compare the four output formats and their quantum exposure badges.</figcaption>
+  </figure>
+
+  <h2 id="why-matters">Why that fork in step 3 matters so much</h2>
+  <p>Look at Step 3 in the pipeline above. Going from \(d \to Q\) uses elliptic-curve scalar multiplication (broken by Shor's algorithm). Going from \(Q \to \text{HASH160}(Q)\) uses <code>SHA-256</code> and <code>RIPEMD-160</code> (which Shor's algorithm <em>cannot</em> invert!).</p>
+  <p>That means an unspent <code>1…</code> or <code>bc1q…</code> address that has never spent a coin gives a quantum attacker <em>nothing</em> to run Shor's algorithm on — only a 20-byte hash. By contrast, a <code>P2PK</code> output or a Taproot <code>bc1p…</code> output hands the attacker a valid curve point on a silver platter the very second coins arrive.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: Bech32 vs. Bech32m and why Taproot tweaks the key <span class="hint">BIP-173 / BIP-350 / BIP-341</span></summary>
+    <div class="body">
+      <p><strong>Why Bech32m?</strong> SegWit v0 (<code>bc1q…</code>) uses <strong>Bech32</strong> (BIP-173), whose BCH error-detecting code is guaranteed to catch up to 4 typos and even tell you where they are. Researchers later found a subtle quirk: inserting or deleting a <code>q</code> right before a trailing <code>p</code> sometimes kept the Bech32 checksum valid if the length wasn't fixed! SegWit v0 was safe because it strictly enforces 20 or 32 bytes, but future witness versions needed a clean fix. <strong>Bech32m</strong> (BIP-350) simply changes one final XOR constant from <code>1</code> to <code>0x2bc830a3</code> — fixing the quirk for Taproot (<code>bc1p…</code>) and every future version (including post-quantum addresses).</p>
+      <p><strong>Why tweak \(P \to P + t \cdot G\) in Taproot?</strong> Every Taproot output can hide a whole tree of fallback scripts (like timelocks or recovery multisigs) committed inside \(t = \text{TaggedHash}(\text{"TapTweak"}, P_x \parallel \text{merkleRoot})\). Even when a wallet has <em>no</em> fallback scripts (BIP-86 key-path only), it still tweaks with an empty Merkle root so nobody can sneak in an unexpected hidden script later.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A Bitcoin wallet turns a 256-bit private key \(d\) into a curve point \(Q = d \cdot G\), then either hashes it (`HASH160`) or tweaks it (Taproot) and encodes it with Base58Check or Bech32/Bech32m.</li>
+      <li>Unspent <code>P2PKH</code> (<code>1…</code>) and <code>P2WPKH</code> (<code>bc1q…</code>) outputs hide the public key behind <code>HASH160</code> until spent.</li>
+      <li><code>P2PK</code> (2009 era) and Taproot <code>P2TR</code> (<code>bc1p…</code>) place a public key directly on the blockchain at rest.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="8" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Which of these unspent Bitcoin outputs keeps your raw public key hidden behind a hash before you ever spend from it?</p>
+      <ol class="opts">
+        <li><code>P2PK</code> (2009 Satoshi-era coinbase output)</li>
+        <li><code>P2TR</code> (Taproot <code>bc1p…</code>)</li>
+        <li><code>P2WPKH</code> (Native SegWit v0 <code>bc1q…</code>)</li>
+        <li>All Bitcoin output types publish the raw public key immediately</li>
+      </ol>
+      <p class="explain"><code>P2WPKH</code> (like legacy <code>P2PKH</code>) only puts the 20-byte <code>HASH160(pubkey)</code> on chain until the output is spent. Both <code>P2PK</code> and Taproot <code>P2TR</code> place a public key directly in the locking script.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Why did Bitcoin invent Base58 (and later Bech32/Bech32m) instead of pasting raw hexadecimal hashes as addresses?</p>
+      <ol class="opts">
+        <li>To add built-in checksums that catch typos and drop visually confusing characters like <code>0</code>, <code>O</code>, <code>I</code>, and <code>l</code></li>
+        <li>To encrypt the private key inside the address</li>
+        <li>To make addresses longer so miners earn bigger fees</li>
+        <li>Because SHA-256 cannot run on hexadecimal strings</li>
+      </ol>
+      <p class="explain">Base58Check and Bech32/Bech32m are purely human-friendly encodings with checksums so a single mistyped character won't burn your coins forever.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elliptic curves on a prime clock · Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Put y² = x³ + 7 onto a 97-hour prime clock: explore all 78 finite points, wrap-around lines, and exact modular point addition.">
+  <meta property="og:title" content="Elliptic curves on a prime clock · Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Put y² = x³ + 7 onto a 97-hour prime clock: explore all 78 finite points, wrap-around lines, and exact modular point addition.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="6" data-lesson="2">
+<main>
+  <h1>Elliptic curves on a prime clock</h1>
+  <p class="lede">Computers hate real numbers with endless decimals — and cryptographers love wrap-around. Put \(y^2 = x^3 + 7\) onto a prime clock and watch it shatter into a cloud of dots.</p>
+
+  <h2 id="finite-field">Shattering the curve onto \(\mathbb{F}_{97}\)</h2>
+  <p>Over the real numbers \(\mathbb{R}\), point coordinates get messy floating-point rounding errors after a few
+    additions, and you can’t hide a secret cleanly. So cryptography takes the exact same curve equation and wraps both
+    \(x\) and \(y\) onto a prime clock with \(p\) hours (the finite field \(\mathbb{F}_p\)):</p>
+  \[ y^2 \equiv x^3 + 7 \pmod p. \]
+  <p>Let’s shrink Bitcoin’s giant prime down to a friendly toy clock of <strong>\(p = 97\) hours</strong>. Now every
+    coordinate is an integer from \(0\) to \(96\). Plug in \(x = 1\):</p>
+  \[ x^3 + 7 = 1 + 7 = 8. \]
+  <p>Wait — is 8 a square on a 97-hour clock? Try \(28^2 = 784 = 8 \cdot 97 + 8 \equiv 8 \pmod{97}\)! Yes! And
+    \((97 - 28)^2 = 69^2 \equiv 8 \pmod{97}\) too. So \((1, 28)\) and \((1, 69)\) are both points on our clock curve.</p>
+  <p>Check all 97 values of \(x\) from \(0\) to \(96\): some have two square roots, some have none. In total there are
+    <strong>78 finite points</strong>, plus \(\infty\), making a group of <strong>79 points</strong>.</p>
+  <p>Look at the picture below: the smooth curve is gone, replaced by a speckled cloud of 78 dots that looks like TV
+    static — except for one telltale clue. Every dot at \((x, y)\) still has a twin at \((x, 97 - y)\), so the entire
+    cloud is <strong>horizontally symmetric across the dashed mirror line \(y = 48.5\)</strong>!</p>
+
+  <h2 id="mod-add">Adding two dots on the 97-hour clock</h2>
+  <p>Here is the small miracle: the four-line algebraic formulas from Lesson 1 work <em>word for word</em> on the
+    clock, just replacing ordinary division with the modular inverse from Chapter 1!</p>
+  <p>Let’s add \(P = (1, 28)\) and \(Q = (5, 36)\) on \(y^2 \equiv x^3 + 7 \pmod{97}\):</p>
+  <ol>
+    <li><strong>Slope \(\lambda\):</strong>
+      \[ \lambda \equiv (36 - 28) \cdot (5 - 1)^{-1} \equiv 8 \cdot 4^{-1} \equiv 2 \pmod{97}. \]</li>
+    <li><strong>New \(x\)-coordinate:</strong>
+      \[ x_R \equiv \lambda^2 - x_P - x_Q = 2^2 - 1 - 5 = -2 \equiv 95 \pmod{97}. \]</li>
+    <li><strong>New \(y\)-coordinate (already mirrored!):</strong>
+      \[ y_R \equiv \lambda(x_P - x_R) - y_P = 2(1 - 95) - 28 = -216 \equiv 75 \pmod{97}. \]</li>
+  </ol>
+  <p>So \((1, 28) + (5, 36) = (95, 75)\). Let’s sanity-check that \((95, 75)\) really lands on the curve:
+    \(75^2 = 5\,625 \equiv 96 \pmod{97}\), and \(95^3 + 7 \equiv (-2)^3 + 7 = -1 \equiv 96 \pmod{97}\). Bullseye!</p>
+  <p>And geometrically? The “line” with slope \(\lambda = 2\) starts at \(P\), passes through \(Q\), wraps off the
+    top edge of the \(97 \times 97\) box and re-enters at the bottom like a spaceship in <em>Asteroids</em>, hits the
+    third dot \(R' = (95, 22)\), and flips across \(y = 48.5\) to land on \(R = (95, 75)\). Tap any dots below to watch
+    it happen!</p>
+
+  <figure class="widget" data-widget="ec-gf97-cloud" aria-labelledby="w-ec97-title">
+    <p class="widget-title" id="w-ec97-title">Point addition on \(y^2 \equiv x^3 + 7 \pmod{97}\)</p>
+    <div class="widget-host"></div>
+    <figcaption>Tap any dot on the grid (or pick from the dropdowns) to change \(P\) and \(Q\). Notice how every dot
+      has a mirror twin across \(y = 48.5\), and how the wrapped orange line always passes through \(P\), \(Q\), and
+      \(R'\).</figcaption>
+  </figure>
+
+  <p>Try picking two points where \(x_Q - x_P\) does <em>not</em> divide \(y_Q - y_P\) cleanly — say \((1, 28)\) and
+    \((12, 38)\). The denominator is \(11\), and on a 97-hour clock \(11^{-1} \equiv 53 \pmod{97}\) (check:
+    \(11 \cdot 53 = 583 = 6 \cdot 97 + 1\)). Because 97 is prime, <em>every</em> non-zero denominator has an inverse,
+    so the addition rule never stalls.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: how many points live on a curve mod \(p\)? <span class="hint">Hasse’s theorem</span></summary>
+    <div class="body">
+      <p>Our toy curve over \(p = 97\) had <strong>79</strong> points (including \(\infty\)). Why 79 and not 97?</p>
+      <p>For each of the \(p\) choices of \(x\), \(x^3 + 7 \bmod p\) behaves roughly like a random clock hour: about
+        half of the time it has two square roots (giving 2 points), and about half of the time it has none (giving 0
+        points). On average you expect roughly \(p\) finite points, plus \(\infty\).</p>
+      <p>In 1933, Helmut Hasse proved just how close the actual count \(\#E(\mathbb{F}_p)\) must stay to \(p + 1\):</p>
+      \[ \left| \#E(\mathbb{F}_p) - (p + 1) \right| \le 2\sqrt{p}. \]
+      <p>For \(p = 97\), \(2\sqrt{97} \approx 19.7\), so the number of points had to lie between 79 and 117 — our curve
+        sits right at the bottom edge of Hasse’s interval, and by sheer luck <strong>79 is prime</strong>! Having a
+        prime group order is gold in cryptography: it means there are no tiny subgroups for an attacker to exploit, and
+        every non-infinity point generates the entire curve. Bitcoin’s <code>secp256k1</code> was chosen for the exact
+        same property: its huge ~\(2^{256}\) point count \(n\) is prime too.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Reducing \(y^2 = x^3 + 7\) modulo a prime \(p\) turns the smooth curve into a finite cloud of integer dots
+        symmetric around \(y = p/2\).</li>
+      <li>Point addition uses the exact same formulas as over \(\mathbb{R}\), with modular inverses mod \(p\) replacing
+        ordinary division.</li>
+      <li>Our toy curve over \(\mathbb{F}_{97}\) has 78 finite points plus \(\infty\) = 79 points total; because 79 is
+        prime, every point generates the whole group.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="6" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>On \(y^2 \equiv x^3 + 7 \pmod{97}\), the point \(P = (1, 28)\) is on the curve. What is its additive inverse \(-P\) (so that \(P + (-P) = \infty\))?</p>
+      <ol class="opts">
+        <li>\((1, 69)\), because \(28 + 69 = 97 \equiv 0 \pmod{97}\)</li>
+        <li>\((96, 28)\), because \(1 + 96 = 97\)</li>
+        <li>\((96, 69)\), negating both coordinates</li>
+        <li>\((1, 0)\), setting \(y\) to zero</li>
+      </ol>
+      <p class="explain">Just like over the real numbers, \(-P = (x, -y)\). Modulo 97, \(-28 \equiv 97 - 28 = 69\), so
+        \(-P = (1, 69)\) — its reflection across the mirror line \(y = 48.5\).</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Why must the modulus \(p\) of a cryptographic elliptic curve be prime (rather than a composite number like 96)?</p>
+      <ol class="opts">
+        <li>Composite numbers don’t have a mirror line at \(p/2\).</li>
+        <li>The constant 7 only works modulo primes.</li>
+        <li>Composite clocks have infinitely many points on the curve.</li>
+        <li>Computing the slope \(\lambda\) requires dividing by \(x_2 - x_1\) (or \(2y_1\)), and modular inverses are guaranteed to exist for every non-zero denominator only when \(p\) is prime.</li>
+      </ol>
+      <p class="explain">Back in Chapter 1 we proved that \(a^{-1} \bmod n\) exists only when \(\gcd(a, n) = 1\). When
+        \(p\) is prime, every non-zero hour has an inverse, so the slope formula works cleanly for every non-vertical
+        pair of points.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

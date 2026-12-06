@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital fingerprints and the avalanche effect · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What a cryptographic hash function is, the three security properties, and why flipping one input bit scrambles half the output.">
+  <meta property="og:title" content="Digital fingerprints and the avalanche effect · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What a cryptographic hash function is, the three security properties, and why flipping one input bit scrambles half the output.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="2" data-lesson="1">
+<main>
+  <h1>Digital fingerprints and the avalanche effect</h1>
+  <p class="lede">Feed in three letters or a whole movie; out pops a 256-bit fingerprint. Change one comma, and the fingerprint looks like pure static.</p>
+
+  <h2 id="fingerprint">What a hash function does</h2>
+  <p>Take the three ASCII letters <code>abc</code> and run them through <strong>SHA-256</strong>:</p>
+  <p class="readout">ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad</p>
+  <p>Now change just the last letter from <code>c</code> (binary <code>01100011</code>) to <code>d</code> (<code>01100100</code>) — or even just one single bit, <code>c</code> to <code>b</code> (<code>01100010</code>):</p>
+  <p class="readout">fe898863 231757c6 7206c08f 424a107c e774926c 3c6a89b3 4d801157 e507f4b2</p>
+  <p>Nothing looks remotely similar. Not the beginning, not the end, not the middle. Both digests are <strong>256 bits</strong>
+    (32 bytes, written as 64 hexadecimal digits), and both take your laptop less than a microsecond to compute.</p>
+  <p>A <dfn>cryptographic hash function</dfn> is a deterministic blender: the same input <em>always</em> gives the exact same
+    output, any input of any length compresses to the same fixed width, and changing even a single bit of the input causes each
+    output bit to flip with roughly 50% probability. Cryptographers call that wild sensitivity the <dfn>avalanche effect</dfn>.</p>
+
+  <p>Try it yourself below. Edit either box, or press <strong>Flip 1 bit of A</strong> and watch the 256-bit diff grid:</p>
+
+  <figure class="widget" data-widget="hash-avalanche" aria-labelledby="w-aval-title">
+    <p class="widget-title" id="w-aval-title">SHA-256 avalanche explorer</p>
+    <div class="widget-host"></div>
+    <figcaption>Underlined red hex digits and <code>×</code> cells mark where the two real SHA-256 hashes disagree.
+      Notice how almost any tiny edit lands right near 128 of 256 bits flipped (50%).</figcaption>
+  </figure>
+
+  <h2 id="three-rules">The three rules a good hash must obey</h2>
+  <p>Software engineers use non-cryptographic hashes (like CRC32 or MurmurHash) all day for hash tables and checksums. Those
+    are fast, but trivial to reverse or forge. A <em>cryptographic</em> hash like SHA-256 has to satisfy three much tougher rules:</p>
+  <ol>
+    <li><strong>Preimage resistance (one-way):</strong> given a hash \(y\), it should be practically impossible to find
+      <em>any</em> input \(x\) with \(H(x) = y\). For 256 bits, brute force expects around \(2^{256}\) tries.</li>
+    <li><strong>Second-preimage resistance:</strong> given a specific input \(x_1\) (say, a valid Bitcoin transaction), it should
+      be practically impossible to find a <em>different</em> input \(x_2 \ne x_1\) with the same hash \(H(x_2) = H(x_1)\).</li>
+    <li><strong>Collision resistance:</strong> it should be practically impossible to find <em>any</em> pair of distinct inputs
+      \(x_1 \ne x_2\) with \(H(x_1) = H(x_2)\), even if the attacker gets to choose both.</li>
+  </ol>
+
+  <aside class="callout note">
+    <p><span class="label">Wait — collisions must exist!</span> There are infinitely many possible inputs and only \(2^{256}\)
+      possible SHA-256 outputs. By the pigeonhole principle, infinitely many inputs share every hash. Security does not mean
+      collisions don't exist; it means the universe will grow cold long before anyone finds one.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why collisions are quadratically easier than preimages <span class="hint">birthday bound</span></summary>
+    <div class="body">
+      <p>How many people do you need in a room before two of them probably share a birthday? Not 183 — just <strong>23</strong>!
+        Because you aren't trying to match <em>your</em> birthday; you're checking every <em>pair</em> of people in the room.
+        With 23 people there are \(\binom{23}{2} = 253\) pairs.</p>
+      <p>The exact same math hits hash functions. For an \(n\)-bit hash with \(N = 2^n\) possible outputs, hashing \(k\) distinct
+        inputs creates \(\binom{k}{2} \approx k^2 / 2\) pairs, so the probability of at least one collision is approximately</p>
+      \[ P(\text{collision}) \approx 1 - e^{-k^2 / (2N)}. \]
+      <p>That crosses 50% when \(k \approx 1.18\sqrt{N} \approx 2^{n/2}\). For <strong>SHA-256</strong> (\(n = 256\)):</p>
+      <ul>
+        <li>Finding a <strong>preimage</strong> takes about \(2^{256}\) hashes.</li>
+        <li>Finding a <strong>collision</strong> takes about \(2^{128}\) hashes (and massive memory, or clever cycle-finding).</li>
+      </ul>
+      <p>Both \(2^{256}\) and \(2^{128}\) are astronomically beyond any classical computer — which is why 256-bit hashes are the
+        standard. By contrast, older 128-bit MD5 had a birthday bound of just \(2^{64}\) (and structural weaknesses even worse
+        than that), so MD5 collisions can now be generated in milliseconds on a laptop.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>SHA-256 maps any message to a deterministic 256-bit fingerprint; changing even 1 input bit flips roughly half (~128) of the output bits.</li>
+      <li>Cryptographic hashes require preimage resistance, second-preimage resistance, and collision resistance (which has a \(2^{n/2}\) birthday bound: \(2^{128}\) for SHA-256).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="2" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>You change a single letter in a 10-megabyte file and recompute its SHA-256 hash. Roughly how many of the 256 output bits change?</p>
+      <ol class="opts">
+        <li>1 bit</li>
+        <li>About 8 bits (one byte)</li>
+        <li>About 128 bits (roughly half)</li>
+        <li>All 256 bits</li>
+      </ol>
+      <p class="explain">That is the avalanche effect: every output bit behaves like an independent coin flip when the input changes, so roughly half (~128 of 256) flip. Flipping all 256 bits every time would actually be a huge flaw — it would mean you could predict the new hash by inverting every bit of the old one!</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>Because of the birthday bound, roughly how many hashes does a generic classical collision search need against an \(n\)-bit hash function?</p>
+      <ol class="opts">
+        <li>About \(2^n\)</li>
+        <li>About \(2^{n/2}\)</li>
+        <li>About \(n^2\)</li>
+        <li>About \(2n\)</li>
+      </ol>
+      <p class="explain">With \(k\) hashes you get roughly \(k^2/2\) pairs, so collisions become likely around \(k \approx \sqrt{2^n} = 2^{n/2}\). For SHA-256, that is \(2^{128}\) — still completely out of reach.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

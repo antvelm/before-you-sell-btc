@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entanglement and quantum circuits · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Scaling from 1 qubit to n qubits: exponential state spaces, CNOT gates, Bell pairs, GHZ states, and a live 3-qubit circuit sandbox.">
+  <meta property="og:title" content="Entanglement and quantum circuits · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Scaling from 1 qubit to n qubits: exponential state spaces, CNOT gates, Bell pairs, GHZ states, and a live 3-qubit circuit sandbox.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="9" data-lesson="3">
+<main>
+  <h1>Entanglement and quantum circuits</h1>
+  <p class="lede">One qubit has 2 amplitudes. Three qubits have 8. Three hundred qubits have more amplitudes than there are
+    atoms in the observable universe. The glue connecting them is entanglement.</p>
+
+  <h2 id="exponential-state">How amplitudes multiply</h2>
+  <p>Put 3 qubits side by side. A classical 3-bit register holds one of \(2^3 = 8\) bit strings at a time:
+    <code>000</code> through <code>111</code>. A 3-qubit quantum register carries a complex amplitude for
+    <em>all 8</em> of those basis states at once:</p>
+  \[ |\psi\rangle = \alpha_{000}|000\rangle + \alpha_{001}|001\rangle + \dots + \alpha_{111}|111\rangle, \qquad \sum_{x=0}^{7}|\alpha_x|^2 = 1. \]
+  <p>Every extra qubit <strong>doubles</strong> the length of the amplitude vector:</p>
+  <ul>
+    <li><strong>10 qubits:</strong> \(1{,}024\) amplitudes — trivial on your smartwatch.</li>
+    <li><strong>20 qubits:</strong> \(1{,}048{,}576\) amplitudes — about 16 MB of RAM (the cap of our browser simulator).</li>
+    <li><strong>50 qubits:</strong> \(1.1 \times 10^{15}\) amplitudes — petabytes of supercomputer memory.</li>
+    <li><strong>300 qubits:</strong> \(2^{300} \approx 2 \times 10^{90}\) amplitudes — more numbers than atoms in the observable universe (\(\approx 10^{80}\)).</li>
+  </ul>
+  <p>If each qubit stayed completely independent of its neighbours, we wouldn't need \(2^n\) numbers — we could just
+    track 2 amplitudes per qubit (\(2n\) numbers total) and simulate 300 qubits on a toaster. What locks qubits into
+    that gigantic shared amplitude table is a two-qubit gate.</p>
+
+  <h2 id="cnot-and-entanglement">Meet CNOT and the Bell pair</h2>
+  <p>The <dfn>CNOT</dfn> (controlled-NOT) gate takes two qubits: a <strong>control</strong> and a <strong>target</strong>.
+    If the control is \(|0\rangle\), do nothing; if the control is \(|1\rangle\), flip the target with an \(X\) gate.
+    Watch what happens when you apply \(H\) to qubit 0 and then \(\text{CNOT}(q_0 \to q_1)\), starting from \(|00\rangle\):</p>
+  <ol>
+    <li>Start in \(|00\rangle\).</li>
+    <li>Apply \(H\) to \(q_0\): \(\tfrac{1}{\sqrt{2}}(|00\rangle + |01\rangle)\). (Note our ket order: \(|q_1 q_0\rangle\), like binary digits.)</li>
+    <li>Apply \(\text{CNOT}(q_0 \to q_1)\): on \(|00\rangle\), \(q_0 = 0\) so nothing changes; on \(|01\rangle\), \(q_0 = 1\) so \(q_1\) flips to 1. Result:</li>
+  </ol>
+  \[ |\Phi^+\rangle = \frac{1}{\sqrt{2}}\big(|00\rangle + |11\rangle\big). \]
+  <p>Try to describe \(q_0\) on its own and \(q_1\) on its own. You can't! Neither qubit has an individual state; they
+    share a single joint state where <code>01</code> and <code>10</code> have amplitude 0. Measure \(q_0\) and get
+    <code>0</code>, and \(q_1\) is guaranteed to be <code>0</code>. Measure <code>1</code>, and \(q_1\) is guaranteed
+    to be <code>1</code>. That inseparable correlation is <dfn>entanglement</dfn>.</p>
+
+  <aside class="callout note">
+    <p><span class="label">Myth check — no faster-than-light texting:</span> if Alice holds \(q_0\) and Bob flies
+      to Mars with \(q_1\), measuring \(q_0\) gives Alice a random 50/50 bit and collapses Bob's qubit to match.
+      Can Alice send Bob a message faster than light? <strong>No.</strong> Whatever Alice does on Earth, Bob's
+      marginal probabilities stay 50/50 until they compare notes through an ordinary radio signal. Entanglement gives
+      perfect <em>correlations</em>, never superluminal signaling.</p>
+  </aside>
+
+  <h2 id="sandbox">Build your own 3-qubit circuits</h2>
+  <p>Quantum algorithms are written as <dfn>circuits</dfn>: wires (one per qubit) reading left to right through a
+    sequence of single-qubit gates and CNOTs. Experiment with our live 3-qubit sandbox below. Try the presets, add your
+    own gates, watch the 8 complex amplitudes evolve, and click <strong>Measure (collapse)</strong> or
+    <strong>Sample 100×</strong>:</p>
+
+  <figure class="widget" data-widget="circuit-sandbox" aria-labelledby="w-cs-title">
+    <p class="widget-title" id="w-cs-title">3-qubit quantum circuit sandbox</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: load <strong>Bell pair |Φ+⟩</strong> and click <strong>Sample 100×</strong> — you will
+      only ever see <code>|000⟩</code> and <code>|011⟩</code> (q0 and q1 always match!). Load <strong>GHZ state</strong>
+      to lock all three qubits together. Load <strong>Superposition</strong>, then add a <code>Z</code> on <code>q0</code>
+      and watch four of the eight phase arrows flip 180° without changing any probability bar.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: proving \(|\Phi^+\rangle\) cannot be factored <span class="hint">tensor products</span></summary>
+    <div class="body">
+      <p>Two independent qubits \((\alpha_1|0\rangle + \beta_1|1\rangle)\) and \((\alpha_0|0\rangle + \beta_0|1\rangle)\)
+        combine via the <dfn>tensor product</dfn>:</p>
+      \[
+        (\alpha_1|0\rangle + \beta_1|1\rangle) \otimes (\alpha_0|0\rangle + \beta_0|1\rangle)
+        = \alpha_1\alpha_0|00\rangle + \alpha_1\beta_0|01\rangle + \beta_1\alpha_0|10\rangle + \beta_1\beta_0|11\rangle.
+      \]
+      <p>Suppose this equalled the Bell state \(\tfrac{1}{\sqrt{2}}|00\rangle + 0|01\rangle + 0|10\rangle + \tfrac{1}{\sqrt{2}}|11\rangle\).
+        Look at the cross-terms: \(\alpha_1\beta_0 = 0\) forces either \(\alpha_1 = 0\) or \(\beta_0 = 0\).
+        Wait: if \(\alpha_1 = 0\), then \(\alpha_1\alpha_0 = 0 \ne \tfrac{1}{\sqrt{2}}\); if \(\beta_0 = 0\), then
+        \(\beta_1\beta_0 = 0 \ne \tfrac{1}{\sqrt{2}}\). Contradiction! No choice of single-qubit states can ever
+        multiply out to \(|\Phi^+\rangle\).</p>
+      <p>In our sandbox above, the "Entangled / Separable" badge checks this automatically for 3 qubits by computing
+        the purity \(\operatorname{Tr}(\rho_q^2)\) of each qubit's reduced density matrix: a pure state is completely
+        separable if and only if every single-qubit purity equals 1.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>An \(n\)-qubit register lives in a \(2^n\)-dimensional complex amplitude space — doubling with every qubit you add.</li>
+      <li>Two-qubit gates like <code>CNOT</code> entangle qubits into shared states (like Bell and GHZ states) that cannot be factored into independent single qubits.</li>
+      <li>Quantum circuits are simply sequences of unitary gates wired across qubits, ending with measurement.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="9" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>How many complex amplitudes are needed to describe an arbitrary general state of 10 qubits?</p>
+      <ol class="opts">
+        <li>\(10\)</li>
+        <li>\(20\)</li>
+        <li>\(1{,}024\) (\(2^{10}\))</li>
+        <li>\(100\) (\(10^2\))</li>
+      </ol>
+      <p class="explain">Each qubit doubles the number of basis bit-strings, so \(n\) qubits require \(2^n\) complex amplitudes. For \(n = 10\), that is \(2^{10} = 1{,}024\). (Only <em>unentangled</em> states can be described with \(2n = 20\) numbers.)</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>You prepare the 3-qubit GHZ state \(\tfrac{1}{\sqrt{2}}(|000\rangle + |111\rangle)\) and measure qubit 0. You get <code>1</code>. What will you see when you measure qubits 1 and 2?</p>
+      <ol class="opts">
+        <li>Both are guaranteed to be <code>1</code> (100% probability).</li>
+        <li>Each is independently 50/50 between <code>0</code> and <code>1</code>.</li>
+        <li>Both are guaranteed to be <code>0</code>.</li>
+        <li>The circuit throws an error because entanglement prevents measuring one qubit at a time.</li>
+      </ol>
+      <p class="explain">Only \(|000\rangle\) and \(|111\rangle\) have non-zero amplitude. Observing \(q_0 = 1\) rules out \(|000\rangle\) and collapses the entire register to \(|111\rangle\), locking \(q_1\) and \(q_2\) to <code>1</code>.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

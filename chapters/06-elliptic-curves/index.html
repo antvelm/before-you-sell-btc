@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Elliptic curves from scratch: chord-and-tangent point addition, wrapping y² = x³ + 7 onto a prime clock, and Bitcoin's real secp256k1 curve.">
+  <meta property="og:title" content="Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Elliptic curves from scratch: chord-and-tangent point addition, wrapping y² = x³ + 7 onto a prime clock, and Bitcoin's real secp256k1 curve.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="6">
+<main>
+  <p class="kicker">Chapter 6 · <span class="tag classical">classical</span></p>
+  <h1>Elliptic curves</h1>
+  <p class="lede">Forget ellipses — elliptic curves are a billiard game played on \(y^2 = x^3 + 7\) that turns a
+    78-digit secret number into your Bitcoin public key.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>You can “add” two points on a smooth curve</strong> by drawing a straight line through them,
+        finding the third point where the line hits the curve, and flipping it across the \(x\)-axis. That strange
+        rule obeys all the familiar laws of addition.</li>
+      <li><strong>Put the same equation on a prime clock</strong> and the smooth curve shatters into a cloud of dots —
+        yet the exact same algebra still works, with clock inverses replacing ordinary division.</li>
+      <li><strong>Multiplying a point by a secret \(k\) is fast; dividing is hopeless classically.</strong> Computing
+        \(Q = k \cdot G\) takes a few hundred steps via double-and-add. Recovering \(k\) from \(Q\) on Bitcoin’s
+        <code>secp256k1</code> needs about \(2^{128}\) classical steps — giving 128-bit security from compact
+        256-bit keys.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> your Bitcoin private key is a 256-bit integer \(k\),
+      and your public key is literally the point \(Q = k \cdot G\) on the curve \(y^2 \equiv x^3 + 7 \pmod p\)
+      defined in this chapter. Every coin you own is guarded by the hardness of reversing that single hop — until
+      a large quantum computer enters the picture in chapter 10.</p>
+  </section>
+
+  <p>Three short lessons take you from dragging points on a smooth curve, to clicking dots on a 97-hour clock, to
+    generating real (toy!) <code>secp256k1</code> public keys in your browser.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

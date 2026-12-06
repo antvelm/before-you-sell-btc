@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which coins are actually exposed? · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Breaking down Bitcoin's 20 million BTC into structural exposure (P2PK, P2TR), operational exposure (reused addresses), and unspent hashed outputs.">
+  <meta property="og:title" content="Which coins are actually exposed? · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Breaking down Bitcoin's 20 million BTC into structural exposure (P2PK, P2TR), operational exposure (reused addresses), and unspent hashed outputs.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="13" data-lesson="1">
+<main>
+  <h1>Which coins are actually exposed?</h1>
+  <p class="lede">Not all 20 million bitcoins sit in the same kind of lock. About 6 to 7 million already display a public key on the blockchain; the rest hide behind a hash.</p>
+
+  <h2 id="three-buckets">Start with the numbers, not the headlines</h2>
+  <p>Whenever a "quantum computers will drain Bitcoin" thread goes viral, it usually treats the entire 21-million-coin supply as one giant sitting duck. Reality is much more specific.</p>
+  <p>As you saw in Chapters 8 and 10, <span class="t-quantum">Shor's algorithm</span> needs a <strong>public key</strong> \(Q = d \cdot G\) as its input before it can recover the private key \(d\). If the blockchain only contains a <em>hash</em> of your public key — say \(\text{HASH160}(Q)\) — Shor has nothing elliptic-curve-shaped to chew on. And as Chapter 11 showed, Grover's algorithm does not break 256-bit hashes.</p>
+  <p>So on-chain researchers split Bitcoin's roughly 20 million circulating coins into three distinct buckets:</p>
+  <ul>
+    <li><strong>Structural exposure (1.92M BTC, ~9.6% — Glassnode, May 2026):</strong> output types that put a public key directly into the locking script the day the coins arrive. That includes early <code>P2PK</code> coinbases (over 1.7M BTC, including Satoshi-era blocks), bare multisig, and modern Taproot (<code>P2TR</code>, <code>bc1p…</code>) outputs.</li>
+    <li><strong>Operational exposure (4.12M BTC, ~20.6% — Glassnode, May 2026):</strong> output types designed to hide the key behind a hash (<code>P2PKH</code>, <code>P2WPKH</code>, <code>P2SH</code>, <code>P2WSH</code>) where the owner <em>reused</em> the address after spending from it. The first spend revealed the public key on-chain permanently; any coins still sitting at that address are now exposed at rest.</li>
+    <li><strong>Unspent hashed outputs (~13.96M BTC, ~69.8% — Glassnode, May 2026):</strong> fresh, never-spent-from hashed outputs. At rest, an attacker staring at the ledger sees only a hash. (They are still exposed briefly when spent — Lesson 4!)</li>
+  </ul>
+
+  <p>Click any segment below to inspect which output types sit inside it and compare Glassnode's breakdown with Google Quantum AI's March 2026 estimate:</p>
+
+  <figure class="widget" data-widget="exposed-supply" aria-labelledby="w-exposed-title">
+    <p class="widget-title" id="w-exposed-title">Bitcoin's quantum-exposed supply at rest</p>
+    <div class="widget-host"></div>
+    <figcaption>Loaded live from <code>data/state-of-play.json</code>. Click the stacked bar or buttons to inspect structural exposure, operational reuse, and hashed-at-rest coins.</figcaption>
+  </figure>
+
+  <h2 id="why-estimates-differ">Why different researchers quote 6.0M vs 6.9M BTC</h2>
+  <p>You may notice Glassnode's May 2026 report counts <strong>6.04M BTC</strong> (30.2%), while Google Quantum AI's March 2026 paper cites roughly <strong>6.9M BTC</strong> (including just over 1.7M BTC in P2PK), and later secondary snapshots move into the 7M range. Nobody is faking numbers — the target genuinely moves.</p>
+  <p>Three things shift the count from month to month:</p>
+  <ol>
+    <li><strong>Address reuse is a living habit.</strong> Every time an exchange, custodian, or user tops up an already-spent address, the operational slice grows; every time they sweep to a fresh SegWit address, it shrinks.</li>
+    <li><strong>Taproot adoption grows the structural slice.</strong> Because <code>P2TR</code> puts a tweaked public key right in the output, coins moving from <code>bc1q…</code> into <code>bc1p…</code> move from "hashed at rest" to "structurally exposed".</li>
+    <li><strong>Counting methodology varies slightly</strong> on edge cases like bare multisig, P2SH-wrapped scripts, and unspent outputs sharing keys across different script templates.</li>
+  </ol>
+  <p>The big surprise in the data is worth repeating: <strong>more than two-thirds of exposed bitcoins (4.12M of 6.04M BTC) are exposed purely because of address reuse</strong>, not because of early Satoshi coins. That slice doesn't even wait for a protocol soft fork to shrink.</p>
+
+  <aside class="callout note">
+    <p><span class="label">Keep perspective:</span> "exposed at rest" means "would be vulnerable <em>if</em> a large, fault-tolerant quantum computer existed". Today's hardware has broken a 15-bit toy ECC key — 241 bits short of Bitcoin's 256-bit curve. Knowing which bucket coins sit in is calm risk accounting, not a five-alarm fire.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why Taproot (P2TR) exposes a key even if you only use scripts <span class="hint">BIP-341 math</span></summary>
+    <div class="body">
+      <p>Wait — isn't Taproot supposed to hide complex scripts inside a Merkle tree? It does! So why does Taproot count as <em>structurally exposed</em>?</p>
+      <p>In BIP-341 (Taproot), an output locks coins to a single 32-byte x-only public key \(Q\) computed by tweaking an internal public key \(P\) with the Merkle root \(m\) of your script tree:</p>
+      \[ Q = P + \operatorname{hash}_{\text{TapTweak}}(P \| m) \cdot G. \]
+      <p>That tweaked point \(Q\) is written directly into the <code>bc1p…</code> output so that cooperative spends can look like a tiny 64-byte single-signature "key-path spend". Classically, that is brilliant for privacy and fees.</p>
+      <p>Against a <span class="t-quantum">quantum</span> attacker running Shor's algorithm, however, \(Q\) is just a valid secp256k1 point sitting in plain sight. Shor doesn't care how \(Q\) was built — it recovers the tweaked scalar</p>
+      \[ d' = d + \operatorname{hash}_{\text{TapTweak}}(P \| m) \bmod n \]
+      <p>directly from \(Q = d' \cdot G\), and then produces a valid Schnorr key-path signature without ever touching your Merkle script tree! Even if you intentionally set \(P\) to an unspendable "NUMS" point (so nobody classically knows \(d\)), Shor still finds \(d'\) from \(Q\). That is the exact reason <strong>BIP-360 (P2MR)</strong> in the next lesson strips out the key-path spend and commits directly to the Merkle root instead.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Shor's algorithm needs a public key; coins sitting behind an unspent hash (~70% of supply) do not expose their public key at rest.</li>
+      <li>Of the ~6.04M BTC exposed at rest (Glassnode, May 2026), 1.92M BTC is structural (P2PK, P2TR, bare multisig) and 4.12M BTC is operational (reused addresses).</li>
+      <li>Taproot exposes a tweaked public key \(Q\) on-chain, allowing a hypothetical quantum attacker to bypass script paths via the key path.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="13" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>According to Glassnode's May 2026 breakdown, which category accounts for the largest share of Bitcoin's public-key exposure at rest?</p>
+      <ol class="opts">
+        <li>Early Satoshi-era P2PK outputs (~1.7M BTC)</li>
+        <li>Operational exposure from reused hashed addresses (4.12M BTC)</li>
+        <li>Unspent fresh P2WPKH addresses (~13.96M BTC)</li>
+        <li>Lightning Network channel hashes</li>
+      </ol>
+      <p class="explain">Reused addresses make up 4.12M BTC — more than twice the 1.92M BTC of structural exposure (P2PK, P2TR, bare multisig). Fresh P2WPKH outputs hide their public key behind HASH160 at rest.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why is a Taproot (P2TR) output considered structurally exposed at rest, even if the owner never spends from it?</p>
+      <ol class="opts">
+        <li>Because Taproot replaces SHA-256 with MD5</li>
+        <li>Because Taproot broadcasts the private key inside the address</li>
+        <li>Because the output stores a tweaked secp256k1 public key \(Q\) directly on-chain, which a future quantum attacker could feed straight into Shor's algorithm</li>
+        <li>Because Taproot disables Merkle trees</li>
+      </ol>
+      <p class="explain">Taproot commits to a tweaked public key \(Q = P + t\cdot G\) on-chain to allow key-path spends. A hypothetical CRQC could recover the discrete log of \(Q\) directly and bypass any script-tree conditions.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

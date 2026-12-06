@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Everywhere hashes hide in Bitcoin · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin combines SHA-256, double-SHA-256, HASH160 (RIPEMD-160), HMAC-SHA256 and BIP-340 tagged hashes across blocks, addresses and Taproot.">
+  <meta property="og:title" content="Everywhere hashes hide in Bitcoin · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin combines SHA-256, double-SHA-256, HASH160 (RIPEMD-160), HMAC-SHA256 and BIP-340 tagged hashes across blocks, addresses and Taproot.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="2" data-lesson="4">
+<main>
+  <h1>Everywhere hashes hide in Bitcoin</h1>
+  <p class="lede">Mining gets the fame, but hashes quietly glue together addresses, transaction IDs, Merkle trees, wallets and Taproot.</p>
+
+  <h2 id="toolkit">Bitcoin's four hash recipes</h2>
+  <p>Bitcoin doesn't just use plain <code>SHA-256</code>. Across the protocol you will meet four closely related constructions,
+    each tailored to a specific job:</p>
+  <ol>
+    <li><strong><code>SHA-256</code> (256 bits / 32 bytes):</strong> used inside SegWit script hashes (<code>P2WSH</code>) and
+      as the core building block of everything else below.</li>
+    <li><strong><code>SHA-256d</code> = <code>SHA-256(SHA-256(x))</code> (256 bits):</strong> block hashes (proof of work),
+      transaction IDs (<code>txid</code>), Merkle trees that commit every transaction in a block into a single 32-byte root, and
+      the 4-byte checksum that catches typos in legacy addresses.</li>
+    <li><strong><code>HASH160</code> = <code>RIPEMD-160(SHA-256(x))</code> (160 bits / 20 bytes):</strong> shrinks a 33-byte
+      public key down to a compact 20-byte hash for legacy <code>P2PKH</code> (<code>1…</code>) and SegWit <code>P2WPKH</code>
+      (<code>bc1q…</code>) addresses. This is the exact shield that keeps an unspent address's public key hidden from a
+      future quantum computer until you spend it!</li>
+    <li><strong>BIP-340 Tagged Hash (256 bits):</strong> \(\text{SHA-256}(\text{SHA-256}(\text{tag}) \parallel
+      \text{SHA-256}(\text{tag}) \parallel m)\). Introduced with Taproot and Schnorr signatures (chapter 7) so a hash created
+      for one role (like <code>"TapTweak"</code>) can never collide with a hash created for another (like
+      <code>"BIP0340/challenge"</code>).</li>
+  </ol>
+
+  <p>Type anything below to compute all four real Bitcoin hashes live in your browser:</p>
+
+  <figure class="widget" data-widget="bitcoin-hashes" aria-labelledby="w-btchash-title">
+    <p class="widget-title" id="w-btchash-title">Bitcoin's hash toolkit, live</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs real <code>sha256</code>, <code>sha256d</code>, <code>hash160</code> and <code>taggedHash</code> from
+      <code>assets/js/lib/hash.js</code>. Switch the BIP-340 tag to see how domain separation completely changes the digest.</figcaption>
+  </figure>
+
+  <h2 id="recap">Where we go next</h2>
+  <p>We now have <em>two</em> ways to build a one-way function: clock exponentiation (chapter 1) and cryptographic hashing
+    (chapter 2). Before we build RSA, Diffie–Hellman and elliptic curves out of them, chapter 3 steps back for one short,
+    essential question: what does computer science even mean when it calls a problem "hard"? Enter <strong>P vs. NP</strong>.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why 160-bit <code>HASH160</code> is fine for single keys but not for shared scripts <span class="hint">80-bit collision risk</span></summary>
+    <div class="body">
+      <p>Wait: if <code>HASH160</code> is 160 bits, what is its birthday collision bound from lesson 1? Half of 160 — just
+        <strong>\(2^{80}\)</strong>! In 2026, \(2^{80}\) hashes is well within reach of the global Bitcoin mining network (it
+        does roughly that many hashes every ten minutes).</p>
+      <p>So why didn't SegWit throw away <code>HASH160</code> for regular <code>P2WPKH</code> addresses, while upgrading script
+        hashes from 160-bit <code>P2SH</code> to 256-bit <code>P2WSH</code>?</p>
+      <ul>
+        <li><strong>Single-owner address (<code>P2PKH</code> / <code>P2WPKH</code>):</strong> nobody gets to choose two different
+          public keys and trick you into signing one of them. An attacker trying to steal from <em>your</em> existing address
+          needs a <strong>preimage</strong> — all <strong>\(2^{160}\)</strong> tries classically, or \(2^{80}\) under Grover.</li>
+        <li><strong>Shared multisig script (<code>P2SH</code> vs. <code>P2WSH</code>):</strong> a malicious co-signer <em>could</em>
+          grind \(2^{80}\) pairs of scripts — one honest multisig script and one evil steal-everything script — until both have
+          the same 160-bit <code>HASH160</code>, then convince you to fund the address! Moving <code>P2WSH</code> to 256-bit
+          <code>SHA-256</code> raises that collision bar from \(2^{80}\) to \(2^{128}\), closing the loophole completely.</li>
+      </ul>
+      <p>Notice one more place hashes show up: <code>HMAC-SHA256</code> (also in <code>hash.js</code>) derives deterministic
+        signing nonces (RFC 6979, chapter 7) and HD wallet trees (BIP-32) so one 12-word seed phrase can generate billions of
+        fresh addresses without ever reusing one.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Bitcoin uses <code>SHA-256</code>, <code>SHA-256d</code> (mining, txids, Merkle trees), <code>HASH160</code> (compact legacy &amp; SegWit addresses that hide your public key until spent), and BIP-340 tagged hashes (domain separation).</li>
+      <li>160-bit <code>HASH160</code> gives \(2^{160}\) preimage security for single keys, while 256-bit <code>SHA-256</code> in <code>P2WSH</code> protects shared scripts against \(2^{80}\) birthday collisions.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="2" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>Why does a fresh, never-spent <code>P2WPKH</code> address hide your public key from a future quantum computer at rest?</p>
+      <ol class="opts">
+        <li>The blockchain only stores <code>HASH160(pubkey)</code> until you spend, and Shor's algorithm cannot invert hashes</li>
+        <li><code>P2WPKH</code> encrypts your public key with RSA-2048</li>
+        <li><code>RIPEMD-160</code> produces a 512-bit digest</li>
+        <li>Miners erase the public key from the blockchain after 6 blocks</li>
+      </ol>
+      <p class="explain">Only the 20-byte <code>HASH160 = RIPEMD-160(SHA-256(pubkey))</code> sits in the unspent output. Without the public key itself, Shor's algorithm has nothing to attack until the transaction that spends it is broadcast.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>What problem do BIP-340 tagged hashes — \(\text{SHA-256}(\text{SHA-256}(\text{tag}) \parallel \text{SHA-256}(\text{tag}) \parallel m)\) — solve?</p>
+      <ol class="opts">
+        <li>They make SHA-256 twice as fast to mine</li>
+        <li>They compress 256-bit hashes down to 160 bits</li>
+        <li>They allow anyone to reverse the hash if they know the tag</li>
+        <li>Domain separation: ensuring hashes made for one protocol purpose (e.g. TapTweak) can never collide with another (e.g. BIP0340/challenge)</li>
+      </ol>
+      <p class="explain">Prefixing each hash with a hashed domain tag guarantees that different parts of Taproot and Schnorr live in completely separate hash namespaces, preventing cross-protocol replay or collision tricks.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Easy to check, brutal to find · Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why checking a witness is trivial while finding it from scratch explodes exponentially — with a live Subset Sum and factoring race.">
+  <meta property="og:title" content="Easy to check, brutal to find · Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why checking a witness is trivial while finding it from scratch explodes exponentially — with a live Subset Sum and factoring race.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="3" data-lesson="1">
+<main>
+  <h1>Easy to check, brutal to find</h1>
+  <p class="lede">Hand someone a finished Sudoku and they can verify it in ten seconds. Hand them a blank one and they might miss dinner. Modern cryptography is just that trick, scaled to 78-digit numbers.</p>
+
+  <h2 id="asymmetry">Two numbers, one giant gap</h2>
+  <p>Quick test: multiply <strong>61</strong> by <strong>53</strong>. On paper it takes five seconds; on your phone it takes a few nanoseconds: <strong>3,233</strong>.</p>
+  <p>Now run it backwards. I hand you <strong>10,403</strong> and tell you it is the product of two primes. Which two? Unless you happen to have memorized primes around 100, you start testing divisors — 3, 5, 7, 11, … — until you finally stumble onto \(101 \times 103\).</p>
+  <p>Try a second puzzle. Here is a handful of numbers: <code>14, 29, 41, 63, 88, 105, 137, 194</code>. Does some subset of them add up to exactly <strong>317</strong>? Finding it means rummaging through combinations. Yet if your friend leans over and whispers <em>"try 29 + 88 + 194"</em> — wait, that's 311, nope! — or <em>"try 14 + 63 + 105 + 135"</em> — you can check any whispered answer in a single second of addition.</p>
+
+  <h2 id="witness">Meet the witness</h2>
+  <p>Computer scientists give that whispered hint a courtroom name: a <dfn>witness</dfn> (or <dfn>certificate</dfn>). A puzzle has the "easy to check" property whenever a valid answer comes with a short witness that anyone can verify quickly — no genius required, just a mechanical check:</p>
+  <ul>
+    <li><strong>Subset Sum:</strong> the witness is the chosen subset of numbers. Verification is just adding them up and checking the total.</li>
+    <li><strong>Integer Factoring:</strong> the witness is the pair of primes \((p, q)\). Verification is one multiplication: \(p \cdot q \stackrel{?}{=} N\).</li>
+    <li><strong>Bitcoin Transactions:</strong> the witness is your digital signature (literally stored in a field called <code>witness</code> in SegWit!). Every Bitcoin node verifies it in a fraction of a millisecond; forging it without your private key is supposed to be hopeless.</li>
+  </ul>
+
+  <p>Feel that gap yourself. Below, the left lane checks a candidate witness in one shot. The right lane has no witness and must search blindly by brute force. Switch between <strong>Subset Sum</strong> and <strong>Integer Factoring</strong>, and turn the size knob up:</p>
+
+  <figure class="widget" data-widget="find-vs-verify" aria-labelledby="w-fvv-title">
+    <p class="widget-title" id="w-fvv-title">Find vs. verify race</p>
+    <div class="widget-host"></div>
+    <figcaption>Try verifying first (and click <strong>Tamper witness</strong> to watch the verifier catch a fake instantly). Then run the brute-force finder at <code>n = 8</code>, <code>n = 16</code>, and <code>n = 20</code> — or jump from 16-bit to 44-bit factoring — and watch the search time explode while verification stays flat.</figcaption>
+  </figure>
+
+  <aside class="callout note">
+    <p><span class="label">Notice the pattern:</span> every time you add just <strong>one</strong> number to Subset Sum, the verifier does at most one extra addition — while the brute-force search space <strong>doubles</strong>. Add two bits to a factoring target, and trial division doubles too. That lopsided scaling is the engine of every chapter ahead.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: what "easy to check" means formally <span class="hint">polynomial-time verifiers</span></summary>
+    <div class="body">
+      <p>To keep theorists honest, "fast" and "short" get pinned down using the <em>bit length</em> \(n = |x|\) of the input \(x\):</p>
+      <ul>
+        <li>A <dfn>decision problem</dfn> asks a yes/no question about \(x\) (for instance, "does this list have a subset summing to \(T\)?").</li>
+        <li>A problem has an <strong>efficient verifier</strong> \(V(x, w)\) if there is a deterministic algorithm \(V\) and a fixed polynomial \(p(n)\) (like \(n^2\) or \(n^3\)) such that:
+          <ol>
+            <li>Whenever the answer for \(x\) is <em>yes</em>, there exists a witness \(w\) of length at most \(p(|x|)\) with \(V(x, w) = \text{accept}\).</li>
+            <li>Whenever the answer for \(x\) is <em>no</em>, <em>no</em> witness \(w\) can fool \(V\) into accepting.</li>
+            <li>\(V(x, w)\) always finishes in at most \(p(|x|)\) steps.</li>
+          </ol>
+        </li>
+      </ul>
+      <p>Wait: how do you turn factoring ("find the factors of \(N\)") into a yes/no question? Easy: ask <em>"Does \(N\) have a non-trivial factor \(d \le k\)?"</em> If you could answer that yes/no question quickly, binary search on \(k\) would pinpoint the exact factor in \(\log_2 N\) queries. So the search problem and the decision problem rise and fall together.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A <strong>witness</strong> is a short proof of an answer that anyone can verify quickly — like two factors for \(N\), a subset summing to \(T\), or a signature on a Bitcoin transaction.</li>
+      <li>Verifying a witness grows gently with the input size (e.g. \(O(n)\) additions or one multiplication), while naive searching doubles with every bit or element you add.</li>
+      <li>Every cryptographic lock in Bitcoin relies on keeping verification cheap for the whole world while keeping finding infeasible for an attacker.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="3" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>You add 3 more numbers to a Subset Sum puzzle (going from \(n = 16\) to \(n = 19\)). How does the brute-force search space change?</p>
+      <ol class="opts">
+        <li>It increases by 3 subsets.</li>
+        <li>It grows by about 19%.</li>
+        <li>It multiplies by \(2^3 = 8\).</li>
+        <li>It stays the same, because addition is commutative.</li>
+      </ol>
+      <p class="explain">Each number is either in the subset or out of it (2 choices), so \(n\) numbers give \(2^n\) subsets. Adding 3 elements multiplies the search space by \(2 \times 2 \times 2 = 8\), while the verifier only has at most 3 extra additions to do.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>In cryptography, why must verifying a signature be dramatically faster than forging one?</p>
+      <ol class="opts">
+        <li>Every node on the network has to check millions of signatures cheaply, while an attacker without the private key must have no fast way to produce one.</li>
+        <li>Because computers can only multiply, never divide.</li>
+        <li>Because verification runs on a quantum computer and forging runs on a classical one.</li>
+        <li>Because signatures are larger than the entire blockchain if verification is slow.</li>
+      </ol>
+      <p class="explain">Bitcoin nodes verify every transaction in history — verification has to stay effortless (polynomial time). Security comes from the asymmetry: verifying with the public key is trivial, while finding a valid signature without the private key is computationally out of reach.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

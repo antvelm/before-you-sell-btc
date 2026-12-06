@@ -24,4 +24,4 @@ Every page gets the same header, theme toggle, KaTeX, widget mounting, quiz, pro
 
 ## Notes
 
-- 2026-12-05: Built by Claude. Browser QA is part of BYS-8.
+- 2026-12-05: Built by Claude. Browser QA is part of BYS-7.

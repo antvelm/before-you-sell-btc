@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What quantum computers actually break · Chapter 0: Why care? · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Signatures vs hashing, long exposure vs short exposure, and the hardware gap between today's quantum computers and breaking Bitcoin.">
+  <meta property="og:title" content="What quantum computers actually break · Chapter 0: Why care? · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Signatures vs hashing, long exposure vs short exposure, and the hardware gap between today's quantum computers and breaking Bitcoin.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="0" data-lesson="2">
+<main>
+  <h1>What quantum computers actually break</h1>
+  <p class="lede">Quantum computers do not magically "try every password at once". They shatter one specific kind of math inside Bitcoin and barely scratch the other.</p>
+
+  <h2 id="two-halves">Two kinds of locks inside Bitcoin</h2>
+  <p>Almost every misconception about Bitcoin and quantum computing comes from treating "cryptography" as one big lock.
+    Bitcoin actually relies on <strong>two completely different cryptographic primitives</strong>:</p>
+  <ul>
+    <li><strong>Digital <span class="t-classical">signatures</span> (ECDSA and Schnorr on <code>secp256k1</code>):</strong>
+      these prove you own a coin without revealing your private key. They are built on structured algebra — elliptic curves over a huge clock — and that structure is what <span class="t-quantum">Shor's algorithm</span> exploits. Once a large, error-corrected quantum computer exists, anyone who knows your <em>public key</em> can compute your <em>private key</em>.</li>
+    <li><strong>Cryptographic <em>hashes</em> (<code>SHA-256</code> and <code>RIPEMD-160</code>):</strong>
+      these power mining, block links, Merkle trees, and modern address hiding. Hashes have no neat algebraic backdoor for Shor to grab onto. The best known quantum attack, <span class="t-quantum">Grover's algorithm</span>, only cuts a brute-force search from \(N\) tries to \(\sqrt{N}\). Turning \(2^{256}\) into \(2^{128}\) is like shrinking the distance to another galaxy down to a mere \(3.4 \times 10^{38}\) steps — still hopelessly unreachable.</li>
+  </ul>
+
+  <h2 id="exposure">Long exposure vs. short exposure</h2>
+  <p>Notice the catch in that first bullet: Shor needs your <strong>public key</strong>. Not every Bitcoin address puts its
+    public key on the blockchain right away!</p>
+  <ul>
+    <li><strong>Long-exposed outputs</strong> (early <code>P2PK</code> coins including many Satoshi-era blocks, modern Taproot
+      <code>P2TR</code> outputs, bare multisig, and <em>any address you have already spent from and reused</em>) have their public
+      key sitting in plain sight on-chain right now. A future attacker gets unlimited offline time. Studies in 2026 put this at
+      roughly <strong>6 to 7 million BTC</strong> (about 30% of supply).</li>
+    <li><strong>Fresh hashed outputs</strong> (unspent <code>P2PKH</code> or SegWit <code>P2WPKH</code> addresses you have never
+      spent from) publish only a <em>hash</em> of the public key. Your public key is revealed only for the roughly 10 minutes
+      your transaction sits in the mempool waiting to be mined — what researchers call <strong>short exposure</strong>.</li>
+  </ul>
+
+  <p>Explore the breakdown below. Flip between <strong>Today (Dec 2026)</strong> and a <strong>Future CRQC</strong>
+    (cryptographically relevant quantum computer), and click any row to inspect the numbers and primary sources:</p>
+
+  <figure class="widget" data-widget="whats-broken" aria-labelledby="w-broken-title">
+    <p class="widget-title" id="w-broken-title">What's actually broken? Today vs. a future CRQC</p>
+    <div class="widget-host"></div>
+    <figcaption>Toggle the hardware scenario at the top and select any row (or use ↑ ↓ arrow keys) to read the detailed
+      numbers and sources from <code>data/state-of-play.json</code>.</figcaption>
+  </figure>
+
+  <h2 id="when">So when could a CRQC arrive?</h2>
+  <p>Nobody knows — and anyone who gives you a confident year is selling something. In public engineering assessments, you will
+    find two serious, well-informed camps:</p>
+  <ul>
+    <li><strong>The "plan for the 2030s" camp:</strong> NIST IR 8547 (finalized October 2026) deprecates quantum-vulnerable
+      public-key algorithms after 2030 and disallows them after 2035. IBM's roadmap targets 200 logical qubits by 2029, and
+      Chaincode Labs (2025) flagged a possible 2030–2035 window as realistic enough to justify starting migration now.</li>
+    <li><strong>The "still decades away" camp:</strong> scaling from ~100 noisy error-detected logical qubits to 1,200+ deeply
+      error-corrected logical qubits running tens of millions of consecutive Toffoli gates without crashing is an immense
+      physics and engineering hurdle, with no guarantee that timelines won't slip as they have before.</li>
+  </ul>
+  <p>We take no side on the calendar date. Notice that both camps agree on the engineering takeaway: even a small chance of a
+    CRQC in the 2030s means designing clean <span class="t-pq">post-quantum</span> options today is plain good engineering.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: logical qubits vs. physical qubits <span class="hint">why 1,200 means ~500,000</span></summary>
+    <div class="body">
+      <p>Press releases love quoting <em>physical</em> qubits ("a 1,000-qubit chip!"). Physical qubits are fragile: heat, stray
+        photons and imperfect control pulses flip their state after a tiny fraction of a second. Shor's algorithm on a 256-bit
+        Bitcoin key needs tens of millions of clean sequential gate operations (Google's 2026 estimate: up to 70–90 million
+        Toffoli gates).</p>
+      <p>To keep errors from destroying the calculation mid-flight, quantum engineers bundle hundreds of noisy physical qubits
+        into a single error-corrected <strong>logical qubit</strong> (for example using a 2-D surface code). With a 0.1% physical
+        gate error rate, maintaining ~1,200 logical qubits long enough to run Shor takes close to <strong>500,000 physical
+        qubits</strong> — though alternative hardware like biased-noise cat qubits (Alice &amp; Bob) hopes to cut that overhead
+        sharply if they can scale past their current ~12-qubit chips.</p>
+      <p>Whenever you read a quantum headline, ask one question: <em>"Are those physical qubits, or fault-tolerant logical
+        qubits?"</em> That single question defuses 90% of the hype.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A future CRQC would break Bitcoin's elliptic-curve signatures via Shor's algorithm, while SHA-256 hashing is only mildly weakened by Grover's square-root speedup.</li>
+      <li>Coins whose public keys are already on-chain (P2PK, P2TR, reused addresses) face long exposure; fresh unspent hashed addresses hide their public key until spent.</li>
+      <li>Breaking a 256-bit Bitcoin key needs ~1,200+ error-corrected logical qubits (~500K physical qubits); today's best hardware is ~100 logical qubits and the record ECC break is 15 bits.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="0" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>Which part of Bitcoin is fundamentally broken by a large fault-tolerant quantum computer running Shor's algorithm?</p>
+      <ol class="opts">
+        <li>Elliptic-curve signatures (ECDSA and Schnorr on secp256k1), once a public key is known</li>
+        <li>SHA-256 block hashes and proof-of-work mining</li>
+        <li>Merkle trees inside block headers</li>
+        <li>Base58 and Bech32 address checksums</li>
+      </ol>
+      <p class="explain">Shor's algorithm attacks the algebraic structure of the elliptic-curve discrete logarithm behind ECDSA and Schnorr signatures. SHA-256, Merkle trees and checksums have no such structure; Grover's algorithm only gives a square-root speedup on hashes.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why is a never-spent P2WPKH address less exposed at rest than a P2PK output or a reused address?</p>
+      <ol class="opts">
+        <li>P2WPKH already uses post-quantum lattice signatures</li>
+        <li>P2WPKH uses a 512-bit private key instead of 256 bits</li>
+        <li>Only a hash of the public key is on-chain until you spend, so an attacker has no public key to feed into Shor's algorithm</li>
+        <li>Miners refuse to mine transactions that touch P2WPKH outputs</li>
+      </ol>
+      <p class="explain">At rest, a fresh P2PKH or P2WPKH output only publishes HASH160(pubkey). Without the public key, Shor's algorithm has nothing to attack until the coin is actually spent (the short mempool exposure window).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UTXOs, scripts, and how coins actually move · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin's UTXO model works like tearing up banknotes, why spending reveals your public key, and how address reuse turns minutes of quantum exposure into permanent exposure.">
+  <meta property="og:title" content="UTXOs, scripts, and how coins actually move · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin's UTXO model works like tearing up banknotes, why spending reveals your public key, and how address reuse turns minutes of quantum exposure into permanent exposure.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="8" data-lesson="2">
+<main>
+  <h1>UTXOs, scripts, and how coins actually move</h1>
+  <p class="lede">Bitcoin has no accounts and no balances. It has a giant pile of unspent digital banknotes — and every time you tear one up to spend it, your public key steps onto the stage.</p>
+
+  <h2 id="utxos">Digital banknotes, not bank accounts</h2>
+  <p>If you hold 1.00 BTC and want to pay Bob 0.35 BTC, you might imagine Bitcoin subtracts 0.35 from your account and adds 0.35 to Bob's. Nope! There is no account table anywhere in Bitcoin.</p>
+  <p>Instead, Bitcoin tracks <strong>UTXOs</strong> — <em>Unspent Transaction Outputs</em>. Think of each UTXO as a physical banknote stamped with an exact amount and locked inside a tiny puzzle box (a <code>scriptPubKey</code>). To pay Bob 0.35 BTC from your 1.00 BTC banknote, your transaction:</p>
+  <ol>
+    <li><strong>Destroys the whole 1.00 BTC input</strong> by providing the unlocking proof (the <em>witness</em> or <code>scriptSig</code>) that solves its puzzle.</li>
+    <li><strong>Mints two brand-new UTXOs:</strong> 0.3500 BTC locked to Bob's address, and 0.6498 BTC locked to your own <strong>change address</strong>.</li>
+    <li><strong>Leaves the difference as the miner fee:</strong> \(1.0000 - 0.3500 - 0.6498 = 0.0002\) BTC. There is no "fee field" in a Bitcoin transaction — the miner simply keeps whatever inputs don't assign to outputs.</li>
+  </ol>
+
+  <h2 id="exposure">The exact moment your public key becomes visible</h2>
+  <p>Remember lesson 1: a fresh <code>P2WPKH</code> (<code>bc1q…</code>) or <code>P2PKH</code> (<code>1…</code>) output only stores <code>HASH160(pubkey)</code>. So how can Bitcoin nodes verify your ECDSA signature when you spend it?</p>
+  <p>Your wallet has to include <strong>both</strong> your signature <em>and</em> your raw public key in the input witness! The node checks two things in order:</p>
+  <ol>
+    <li>Does <code>HASH160(provided pubkey)</code> match the 20-byte hash locked in the UTXO?</li>
+    <li>Does the ECDSA signature verify against that public key?</li>
+  </ol>
+  <p>Here is the catch — and the single best piece of wallet hygiene you can practice today. Once you broadcast that spend, your public key is public forever. If your wallet sends the 0.6498 BTC change to a <strong>brand-new address</strong>, the exposed old address is now empty (0 BTC!), so an attacker only had the ~10-minute mempool window before your transaction confirmed. If you <strong>reuse the same address</strong>, your remaining 0.6498 BTC stays locked to an already-exposed public key forever!</p>
+
+  <figure class="widget" data-widget="utxo-anatomy" aria-labelledby="w-utxo-title">
+    <p class="widget-title" id="w-utxo-title">Interactive UTXO &amp; exposure explorer</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: slide the payment amount to watch change adjust automatically, click any input/output card to inspect its script, and switch between <strong>Fresh change address</strong> and <strong>Reused address</strong> to see how short exposure becomes permanent exposure.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: what SegWit actually "segregated" <span class="hint">BIP-141 witness discount</span></summary>
+    <div class="body">
+      <p>Before 2017, every transaction placed its unlocking signatures (<code>scriptSig</code>) right inside the body of the transaction — which meant the signatures were hashed into the transaction's <code>txid</code>. As we saw in chapter 7, if a third party flipped an ECDSA signature's \(s \to n - s\), the transaction stayed valid but its <code>txid</code> changed, breaking unconfirmed chains like Lightning channels.</p>
+      <p><strong>Segregated Witness (SegWit, BIP-141)</strong> moved the signatures and public keys out into a separate <strong>witness</strong> structure at the end of the transaction, excluded from the <code>txid</code> hash (while still committed to the block via a witness Merkle root in the coinbase). As a bonus, witness bytes count as only 1 weight unit instead of 4 — giving native SegWit (<code>bc1q…</code>) and Taproot (<code>bc1p…</code>) lower fees and raising effective block capacity.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Bitcoin uses <strong>UTXOs</strong> (unspent outputs) spent whole like banknotes: inputs are destroyed, new outputs (payment + change) are created, and the leftover difference is the miner fee.</li>
+      <li>Spending a <code>P2PKH</code> or <code>P2WPKH</code> output reveals its raw public key in the witness so nodes can verify the signature.</li>
+      <li>Sending change to a <strong>fresh address</strong> limits exposure to the short mempool window; <strong>reusing an address</strong> leaves remaining funds exposed at rest permanently.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="8" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Alice has a single 1.00 BTC UTXO at a fresh <code>bc1q…</code> address. She pays Bob 0.20 BTC and accidentally sends her 0.7998 BTC change <em>back to the exact same <code>bc1q…</code> address</em>. What just happened to her quantum exposure?</p>
+      <ol class="opts">
+        <li>Nothing changed — <code>bc1q…</code> addresses never reveal their public key</li>
+        <li>Spending the input published her raw public key on chain, and her 0.7998 BTC change now sits permanently exposed under that exact same key</li>
+        <li>Bob's public key was revealed instead of Alice's</li>
+        <li>The change is lost because Bitcoin forbids address reuse</li>
+      </ol>
+      <p class="explain">Spending any <code>P2WPKH</code> output puts the public key in the witness. Sending change back to that same address leaves the remaining funds locked to a public key that is now permanently visible on the blockchain.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>In a Bitcoin transaction, how is the miner fee specified?</p>
+      <ol class="opts">
+        <li>As a mandatory 1% percentage deducted by the protocol</li>
+        <li>In a separate encrypted signature field</li>
+        <li>By sending a special output to Satoshi's address</li>
+        <li>Implicitly, as the difference between total input value and total output value</li>
+      </ol>
+      <p class="explain">Bitcoin transactions have no explicit fee field. Any satoshis from the inputs that aren't assigned to an output may be claimed by the miner who includes the transaction in a block.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

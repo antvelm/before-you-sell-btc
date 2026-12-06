@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The nonce trap: how one reused number leaks your key · Chapter 7: Digital signatures · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why reusing the ECDSA nonce k destroys your private key in two lines of algebra — the Sony PS3 hack, the 2013 Android Bitcoin wallet bug, and the RFC 6979 fix.">
+  <meta property="og:title" content="The nonce trap: how one reused number leaks your key · Chapter 7: Digital signatures · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why reusing the ECDSA nonce k destroys your private key in two lines of algebra — the Sony PS3 hack, the 2013 Android Bitcoin wallet bug, and the RFC 6979 fix.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="7" data-lesson="2">
+<main>
+  <h1>The nonce trap: how one reused number leaks your key</h1>
+  <p class="lede">ECDSA is bulletproof on paper — unless your random number generator hiccups once. Then your 256-bit secret falls apart in a millisecond.</p>
+
+  <h2 id="ps3">The $100-million typo: Sony PS3 &amp; Android wallets</h2>
+  <p>In December 2010, a group of researchers called fail0verflow walked onto a stage in Berlin and announced they had extracted Sony's master PlayStation 3 signing key. Not with a supercomputer. Not with a quantum computer. With a pocket calculator's worth of algebra.</p>
+  <p>Sony's engineers had implemented ECDSA properly — except instead of picking a fresh random nonce \(k\) for every game binary, they hard-coded a <em>constant</em> \(k\). As xkcd famously joked: <code>return 4; // chosen by fair dice roll</code>.</p>
+  <p>Three years later, in August 2013, a bug in Android's Java <code>SecureRandom</code> caused several mobile Bitcoin wallets to accidentally reuse the same nonce \(k\) across two transactions. Automated bots scanning the Bitcoin blockchain spotted the duplicate signatures within minutes and drained wallets in broad daylight.</p>
+
+  <h2 id="algebra">Two lines of algebra that steal everything</h2>
+  <p>Why is reusing \(k\) so fatal? Look at what happens when you sign two <em>different</em> messages (hashes \(z_1\) and \(z_2\)) with the same private key \(d\) and the same nonce \(k\).</p>
+  <p>First, because \(r = (k \cdot G)_x \bmod n\) depends only on \(k\), <strong>both signatures publish the exact same \(r\)</strong>. That's a neon flashing sign on the blockchain screaming "I reused a nonce!"</p>
+  <p>Second, write down the two signing equations side by side (all arithmetic modulo \(n\)):</p>
+  \[ s_1 \equiv k^{-1}(z_1 + r \cdot d) \qquad\text{and}\qquad s_2 \equiv k^{-1}(z_2 + r \cdot d). \]
+  <p>Subtract the second equation from the first. Watch \(r \cdot d\) vanish completely:</p>
+  \[ s_1 - s_2 \equiv k^{-1}(z_1 - z_2) \pmod n. \]
+  <p>Solve for the "secret" nonce \(k\) in one step:</p>
+  \[ k \equiv (z_1 - z_2)(s_1 - s_2)^{-1} \pmod n. \]
+  <p>Now that the attacker knows \(k\), plug it right back into the first equation \(s_1 \cdot k \equiv z_1 + r \cdot d\) and solve for your private key \(d\):</p>
+  \[ d \equiv (s_1 \cdot k - z_1) \cdot r^{-1} \pmod n. \]
+  <p>Game over. Two equations, two unknowns (\(d\) and \(k\)), solved in under a millisecond on a laptop. Try it yourself on real 256-bit <code>secp256k1</code> signatures below.</p>
+
+  <figure class="widget" data-widget="nonce-reuse-attack" aria-labelledby="w-nonce-title">
+    <p class="widget-title" id="w-nonce-title">Live PS3-style nonce-reuse key recovery (real secp256k1)</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: edit either message, click <strong>Recover private key from signatures!</strong>, and watch the exact 256-bit secret \(d\) fall out. Then switch to <strong>Fresh RFC 6979 nonces (safe)</strong> and try the attack again.</figcaption>
+  </figure>
+
+  <h2 id="rfc6979">The cure: RFC 6979 deterministic nonces</h2>
+  <p>Relying on hardware or operating-system randomness every time you sign is nerve-wracking — one broken entropy pool on a cheap hardware wallet and your coins are gone. Even a <em>tiny</em> bias of a few bits in \(k\) across a few hundred signatures is enough for lattice attacks to steal \(d\).</p>
+  <p>So in 2013, cryptographer Thomas Pornin published <strong>RFC 6979</strong>, now standard in virtually every Bitcoin wallet. Instead of rolling dice for \(k\), your wallet computes \(k\) deterministically by hashing your private key and the message hash together using <code>HMAC-SHA256</code>:</p>
+  \[ k = \text{HMAC-DRBG}(d,\, z). \]
+  <p>Think about how clever that is:</p>
+  <ul>
+    <li>Different message \(z\) \(\implies\) completely unpredictable, different \(k\). No two distinct transactions ever share a nonce.</li>
+    <li>Same message \(z\) and same key \(d\) \(\implies\) exact same \(k\) and exact same signature \((r, s)\), so there's no second equation to subtract!</li>
+    <li>No attacker without \(d\) can guess \(k\), because <code>HMAC-SHA256</code> is one-way.</li>
+  </ul>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: even 4 leaked bits of \(k\) can break ECDSA <span class="hint">hidden number problem</span></summary>
+    <div class="body">
+      <p>Full nonce reuse (\(k_1 = k_2\)) is the headline catastrophe, but ECDSA is surprisingly fragile even when nonces are merely <em>biased</em>. Suppose a buggy random generator always sets the top 4 bits of \(k\) to zero — leaving 252 bits of randomness, which sounds huge!</p>
+      <p>It isn't. Each signature gives a linear relation \(k_i \equiv a_i d + b_i \pmod n\) where the attacker knows \(k_i\) is slightly smaller than \(n / 16\). After collecting around 70 to 100 such signatures, an attacker can feed those inequalities into a lattice-reduction algorithm (LLL / BKZ, solving the <em>Hidden Number Problem</em>) and recover the full 256-bit private key \(d\) in seconds.</p>
+      <p>That's why modern BIP-340 Schnorr signing (next lesson) takes a belt-and-suspenders approach: it mixes <em>both</em> deterministic hashing of \((d, m)\) <em>and</em> fresh optional auxiliary randomness <code>aux_rand</code>, protecting against both broken RNGs and physical side-channel fault attacks.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Reusing an ECDSA nonce \(k\) across two distinct messages produces identical \(r\) values and lets anyone solve \(k = (z_1 - z_2)(s_1 - s_2)^{-1} \bmod n\) and \(d = (s_1 k - z_1)r^{-1} \bmod n\) instantly.</li>
+      <li>This exact flaw broke the Sony PS3 (2010) and drained Android Bitcoin wallets (2013) without any quantum computer.</li>
+      <li>Modern wallets prevent it with <strong>RFC 6979</strong> deterministic nonces derived via <code>HMAC-SHA256</code> from the private key and message hash.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="7" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>How can an observer on the Bitcoin blockchain immediately spot that two ECDSA signatures reused the same nonce \(k\)?</p>
+      <ol class="opts">
+        <li>Both signatures have the exact same \(r\) value (since \(r = (k \cdot G)_x \bmod n\))</li>
+        <li>Both signatures have the exact same \(s\) value</li>
+        <li>The transaction fee is zero</li>
+        <li>Both transactions must be inside the same block</li>
+      </ol>
+      <p class="explain">Because \(r\) is computed solely from \(k \cdot G\), reusing \(k\) always produces the exact same \(r\) — even across transactions years apart.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why does RFC 6979 eliminate the need to trust an operating system's random number generator when signing?</p>
+      <ol class="opts">
+        <li>It sets \(k = 1\) so everyone knows it</li>
+        <li>It removes the nonce \(k\) from ECDSA altogether</li>
+        <li>It derives \(k\) deterministically from the private key \(d\) and message hash \(z\) via HMAC-SHA256, giving a unique unpredictable \(k\) for every distinct message</li>
+        <li>It encrypts the nonce with the receiver's Bitcoin address</li>
+      </ol>
+      <p class="explain">RFC 6979 hashes \(d\) and \(z\) through HMAC-DRBG so distinct messages always get distinct, attacker-unpredictable nonces without ever calling a potentially broken RNG.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

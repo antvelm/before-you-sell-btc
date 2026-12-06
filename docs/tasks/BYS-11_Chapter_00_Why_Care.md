@@ -1,6 +1,6 @@
 # BYS-11: Chapter 0: Why care? The December 2026 scare, decoded
 
-**Status:** planned · **Decision:** [BYS-OD-2](../decisions/BYS-OD-2_Fifteen_Chapters_Bitcoin_Before_Quantum.md) · **Needs:** BYS-9
+**Status:** check · **Decision:** [BYS-OD-2](../decisions/BYS-OD-2_Fifteen_Chapters_Bitcoin_Before_Quantum.md) · **Needs:** BYS-9
 
 ## Goal
 
@@ -8,18 +8,18 @@ Chapter 0 "Why care? The December 2026 scare, decoded" is published following th
 
 ## Done when
 
-- TL;DR, main text, deep dives and a 3-question quiz are present.
+- Chapter overview (TL;DR + `#lesson-list`) and short lessons (each with deep dive, takeaway, and 1–2 question quiz) follow [BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md).
 - Widgets work on desktop and at 375 px, light and dark, keyboard only.
 - `chapters.js` marks it `ready`; CI is green.
 
 ## Checklist
 
-- [ ] Page text
-- [ ] Widgets: journey map; "what's actually broken" table; uses `data/state-of-play.json`
-- [ ] Library additions + tests, if needed
-- [ ] Browser QA
-- [ ] Mark `ready` in `assets/js/chapters.js`
+- [x] Overview + 3 short lessons (`chapters/00-why-care/index.html`, `01`–`03`)
+- [x] Widgets: `scare-decoded.js`, `whats-broken.js`, `journey-map.js`; uses `data/state-of-play.json`
+- [x] Library additions + tests, if needed (none needed; uses `chapters.js`, `site.js`, `data/state-of-play.json`)
+- [x] Browser QA (desktop 1100 px + mobile 360/375 px, light & dark, keyboard)
+- [x] Mark `ready` in `assets/js/chapters.js`
 
 ## Notes
 
-- (none yet)
+- 2026-12-06: Built `chapters/00-why-care/` (overview + 3 lessons) and 3 widgets (`scare-decoded.js`, `whats-broken.js`, `journey-map.js`). All fast-moving facts and sources load from `data/state-of-play.json` with `asOf` date and confidence tags. Ready for owner check.

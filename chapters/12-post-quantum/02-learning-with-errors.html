@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning With Errors: hiding secrets in noise · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Regev's Learning With Errors (LWE) turns high-school linear equations into quantum-resistant cryptography simply by sprinkling tiny random noise into every equation.">
+  <meta property="og:title" content="Learning With Errors: hiding secrets in noise · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Regev's Learning With Errors (LWE) turns high-school linear equations into quantum-resistant cryptography simply by sprinkling tiny random noise into every equation.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="12" data-lesson="2">
+<main>
+  <h1>Learning With Errors: hiding secrets in noise</h1>
+  <p class="lede">Solving a system of linear equations is high-school algebra. Add a tiny random wobble of \(\pm 1\) to each answer, and suddenly neither supercomputers nor quantum computers can solve it.</p>
+
+  <h2 id="broken-algebra">Linear algebra with a pebble in its shoe</h2>
+  <p>Suppose I pick a secret list of \(n = 8\) numbers \(\mathbf{s} = (s_1, \dots, s_8)\) on a clock of size
+    \(q = 97\). Then I publish \(m = 16\) random equations using a public matrix \(A\):</p>
+  \[ A\mathbf{s} \equiv \mathbf{b} \pmod{97}. \]
+  <p>How long does it take to steal my secret \(\mathbf{s}\)? About <strong>0.05 milliseconds</strong>! Plain old
+    Gaussian elimination — the exact row-reduction you learned in algebra class — solves \(A\mathbf{s} = \mathbf{b}\)
+    instantly, because every equation is exact.</p>
+  <p>Now change <em>one single thing</em>. Before publishing \(\mathbf{b}\), I add a tiny random error
+    \(e_i \in \{-1, 0, +1\}\) to every equation:</p>
+  \[ \mathbf{b} = A\mathbf{s} + \mathbf{e} \pmod{97}. \]
+  <p>That tiny wobble destroys Gaussian elimination! Every time you multiply a row by a big modular inverse mod 97 and
+    subtract it from another row, those innocent \(\pm 1\) errors get multiplied and scrambled all around the 97-hour
+    clock until the solution is pure static. Finding \(\mathbf{s}\) from \((A, \mathbf{b})\) is Oded Regev's
+    famous <dfn>Learning With Errors (LWE)</dfn> problem (2005) — secretly just a high-dimensional Closest Vector
+    Problem in disguise, because \(A\mathbf{s}\) is a lattice point and \(\mathbf{b}\) is pushed slightly off it by
+    \(\mathbf{e}\)!</p>
+
+  <h2 id="encrypt-decrypt">How to encrypt a bit inside noise</h2>
+  <p>Wait — if the equations are noisy, how can the legitimate owner even decrypt a message? Here is Regev's
+    delightfully clever trick for encrypting a single bit \(m \in \{0, 1\}\) mod \(q = 97\):</p>
+  <ol>
+    <li><strong>Encrypt:</strong> pick a random subset \(S\) of the 16 public equations and add them together:
+      \(\mathbf{u} = \sum_{i \in S} \mathbf{a}_i \bmod 97\), and
+      \(v = \sum_{i \in S} b_i + m \cdot \lfloor 97/2 \rfloor \bmod 97\).
+      Notice what we just did: a bit <strong>0</strong> adds \(0\), while a bit <strong>1</strong> adds \(48\)
+      (halfway around the 97-hour clock!).</li>
+    <li><strong>Decrypt (with secret \(\mathbf{s}\)):</strong> compute \(v - \langle \mathbf{u}, \mathbf{s} \rangle \bmod 97\).
+      Because \(\mathbf{b} = A\mathbf{s} + \mathbf{e}\), all the giant \(A\mathbf{s}\) terms cancel out cleanly,
+      leaving just:
+      \[ v - \langle \mathbf{u}, \mathbf{s} \rangle \equiv \underbrace{\sum_{i \in S} e_i}_{\text{small noise}} + m \cdot 48 \pmod{97}. \]</li>
+    <li><strong>Round:</strong> since at most 16 tiny \(\pm 1\) errors were added, the total noise is at most 16 —
+      safely inside the <strong>noise budget of \(q/4 \approx 24.25\)</strong>. If the result sits close to 0
+      (within \(\pm 24.25\)), the bit was <strong>0</strong>. If it sits near \(\pm 48\), the bit was
+      <strong>1</strong>!</li>
+  </ol>
+
+  <figure class="widget" data-widget="lwe-noise" aria-labelledby="w-lwe-title">
+    <p class="widget-title" id="w-lwe-title">Toy LWE workbench: noise budget &amp; Gaussian elimination</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs real toy LWE from <code>lib/lattice.js</code> (\(n = 8, q = 97, m = 16\)). Slide
+      <strong>Inject extra noise</strong> past \(\pm 24\) to watch the bit flip, then hit
+      <strong>Try with 0 noise</strong> to watch Gaussian elimination instantly steal the secret \(\mathbf{s}\).</figcaption>
+  </figure>
+
+  <h2 id="real-world">From toy LWE to NIST's ML-KEM and ML-DSA</h2>
+  <p>Our toy LWE widget encrypts one bit at a time with tiny matrices. Real post-quantum standards — NIST's
+    <strong class="t-pq">ML-KEM</strong> (FIPS 203, formerly Kyber, for encryption/key exchange — already protecting
+    most Chrome and Cloudflare TLS traffic!) and <strong class="t-pq">ML-DSA</strong> (FIPS 204, formerly Dilithium,
+    for signatures) — use a faster cousin called <dfn>Module-LWE</dfn> (plus a twin problem called Module-SIS for
+    signatures). Instead of plain numbers mod 97, they pack 256 numbers at a time into polynomials mod \(q = 3329\) (or
+    \(8380417\) for ML-DSA), shrinking keys by ~100× while keeping fast integer arithmetic.</p>
+
+  <aside class="callout note">
+    <p><span class="label">Honesty corner (remember the Dec 2026 scare?):</span> Because Module-LWE adds polynomial
+      structure for speed, cryptographers watch that extra structure like hawks. In late November 2026, researchers
+      published a theoretical quasi-polynomial quantum algorithm targeting certain structured lattices (small module
+      rank and power-of-two cyclotomics) — the very paper that sparked the December 2026 headlines in chapter 0.
+      Cryptographers immediately noted it is "galactic" (astronomical constants, no practical attack on ML-KEM/ML-DSA
+      parameters, and unrelated to Bitcoin's elliptic curve) — <em>and</em> it reminded everyone why having a second,
+      structure-free backup family (hash-based signatures, next lesson!) is so valuable.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: Regev's worst-case reduction <span class="hint">why cryptographers trust LWE</span></summary>
+    <div class="body">
+      <p>Most crypto assumptions are "average-case": we hope a <em>random</em> RSA modulus or elliptic curve is hard,
+        even though some rare keys might be weak. Regev (2005) proved something extraordinary about plain LWE: if you
+        could solve <em>random</em> LWE instances efficiently (even with a quantum computer), you could use that solver
+        as a subroutine to solve the <strong>worst-case</strong> hardest instances of classical lattice problems
+        (GapSVP and SIVP) in high dimensions!</p>
+      <p>That worst-case-to-average-case bridge is a huge reason NIST made lattice schemes the primary workhorses of
+        post-quantum cryptography. Notice one subtle caveat: the cleanest proofs apply to unstructured LWE, whereas
+        practical schemes like ML-KEM and ML-DSA use structured Module-LWE for compact keys — which is why NIST also
+        standardised a completely non-lattice signature (SLH-DSA) and backup KEM (HQC).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Without noise, \(A\mathbf{s} = \mathbf{b} \bmod q\) falls instantly to high-school Gaussian elimination.</li>
+      <li>Adding tiny random errors \(\mathbf{e}\) turns it into <strong>Learning With Errors (LWE)</strong> — believed
+        hard even for quantum computers at real dimensions (512–1,024).</li>
+      <li>Decryption works as long as total noise stays below the \(q/4\) budget; NIST's ML-KEM (FIPS 203) and ML-DSA
+        (FIPS 204) are built on its fast polynomial cousin, Module-LWE.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="12" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>What happens to an LWE public key \((A, \mathbf{b} = A\mathbf{s} + \mathbf{e} \bmod q)\) if a buggy
+        implementation accidentally sets all errors \(\mathbf{e} = 0\)?</p>
+      <ol class="opts">
+        <li>It breaks immediately: anyone can run Gaussian elimination to recover the exact secret \(\mathbf{s}\).</li>
+        <li>It becomes even more secure because decryption never fails.</li>
+        <li>Only a quantum computer can break it.</li>
+        <li>Nothing changes, because \(A\) is random.</li>
+      </ol>
+      <p class="explain">Without noise, \(\mathbf{b} = A\mathbf{s} \bmod q\) is an exact system of linear equations.
+        Gaussian elimination solves it in polynomial time on any laptop — as you saw when clicking "Try with 0 noise" in
+        the widget.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>In Regev's LWE encryption mod \(q\), roughly how large can the accumulated noise get before decryption flips
+        a 0 into a 1 (or vice versa)?</p>
+      <ol class="opts">
+        <li>Any non-zero noise breaks decryption immediately.</li>
+        <li>Up to \(q\) (wrapping all the way around the clock).</li>
+        <li>About \(q/4\) (halfway between the 0 value at 0 and the 1 value at \(\lfloor q/2 \rfloor\)).</li>
+        <li>Exactly \(n\), the length of the secret vector.</li>
+      </ol>
+      <p class="explain">Bit 0 sits at \(0\) and bit 1 sits at \(\lfloor q/2 \rfloor\). The midpoint between them is
+        \(q/4\): as long as \(|\text{noise}| &lt; q/4\), rounding lands on the right bit; cross \(q/4\) and the bit
+        flips.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

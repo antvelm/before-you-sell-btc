@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schnorr signatures and Taproot · Chapter 7: Digital signatures · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why Bitcoin upgraded to BIP-340 Schnorr signatures in Taproot (2021): simpler linear math, 64-byte signatures, batch verification, and MuSig2 multisig aggregation.">
+  <meta property="og:title" content="Schnorr signatures and Taproot · Chapter 7: Digital signatures · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why Bitcoin upgraded to BIP-340 Schnorr signatures in Taproot (2021): simpler linear math, 64-byte signatures, batch verification, and MuSig2 multisig aggregation.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="7" data-lesson="3">
+<main>
+  <h1>Schnorr signatures and Taproot</h1>
+  <p class="lede">Satoshi wanted a simpler signature scheme in 2009 — except it had just come off patent and wasn't standardised yet. Twelve years later, Taproot brought it home.</p>
+
+  <h2 id="simpler">Why ECDSA feels like a Rube Goldberg machine</h2>
+  <p>Remember ECDSA's signing formula \(s = k^{-1}(z + r \cdot d) \bmod n\)? It works, but that ugly modular inverse \(k^{-1}\) and the nested \(s^{-1}\) during verification aren't there because mathematicians love inverses. They're there because Claus Schnorr patented the cleaner version in 1990, and everyone else had to invent a workaround until the patent expired in 2008.</p>
+  <p>In November 2021, Bitcoin activated the <strong>Taproot</strong> soft fork (BIP-340 / BIP-341), introducing <strong>Schnorr signatures</strong> on the exact same curve <code>secp256k1</code>.</p>
+  <p>Look how ridiculously clean Schnorr is. You have private key \(d\), public key \(P = d \cdot G\), and a fresh secret nonce \(k\) with public point \(R = k \cdot G\):</p>
+  <ol>
+    <li><strong>Compute the challenge hash:</strong> \(e = H(R \parallel P \parallel m) \bmod n\).</li>
+    <li><strong>Sign with one straight-line equation — no inverses!</strong>
+      \[ s = k + e \cdot d \pmod n. \]</li>
+    <li><strong>Verify by multiplying both sides by \(G\):</strong>
+      \[ s \cdot G \stackrel{?}{=} R + e \cdot P. \]</li>
+  </ol>
+  <p>Check it in your head: \(s \cdot G = (k + e \cdot d) \cdot G = k \cdot G + e \cdot (d \cdot G) = R + e \cdot P\). That's it. One line. (And yes: reusing \(k\) in Schnorr is <em>just as fatal</em> as in ECDSA — subtracting \(s_1 - s_2 = (e_1 - e_2)d\) leaks \(d\) even faster!)</p>
+
+  <h2 id="linearity">The superpower: you can add signatures together</h2>
+  <p>Because \(s = k + e \cdot d\) has no inverses and no messy divisions, it is <strong>linear</strong>. That unlocks something ECDSA could never do cleanly: <strong>key and signature aggregation</strong>.</p>
+  <p>Suppose Alice (\(d_1, P_1 = d_1 G\)) and Bob (\(d_2, P_2 = d_2 G\)) want a 2-of-2 joint vault. With naive addition:</p>
+  <ul>
+    <li>They add their public keys into <em>one</em> joint public key \(P = P_1 + P_2\).</li>
+    <li>When spending, they each pick a nonce (\(R_1 = k_1 G\), \(R_2 = k_2 G\)), combine \(R = R_1 + R_2\), and compute the shared challenge \(e = H(R \parallel P \parallel m)\).</li>
+    <li>Alice sends \(s_1 = k_1 + e \cdot d_1\). Bob sends \(s_2 = k_2 + e \cdot d_2\). They add them: \(s = s_1 + s_2 \bmod n\).</li>
+  </ul>
+  <p>Check what happens when a Bitcoin node verifies \((R, s)\) against \(P\):</p>
+  \[ s \cdot G = (s_1 + s_2)G = (k_1 + k_2)G + e(d_1 + d_2)G = R + e \cdot P. \]
+  <p>The Bitcoin network doesn't even know Alice and Bob are two people! On the blockchain, a 2-of-2 — or 10-of-10 — Schnorr multisig takes the exact same 32-byte public key and 64-byte signature as a single-user payment. Cheaper fees, better privacy, and faster batch verification.</p>
+
+  <figure class="widget" data-widget="schnorr-aggregation" aria-labelledby="w-sagg-title">
+    <p class="widget-title" id="w-sagg-title">Interactive 2-of-2 Schnorr aggregation (toy curve &amp; real BIP-340)</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: tweak Alice's and Bob's numbers on the toy curve to see \(s \cdot G = R + e \cdot P\) hold every time. Then switch to <strong>Real secp256k1 (BIP-340)</strong> to watch a combined 2-of-2 signature pass the real single-key <code>schnorrVerify()</code> function.</figcaption>
+  </figure>
+
+  <h2 id="quantum-check">Wait — does Schnorr protect against quantum computers?</h2>
+  <p>Short answer: <strong>no!</strong> This is a common myth worth squashing right here.</p>
+  <p>Schnorr is cleaner, smaller, faster, and more private than ECDSA, <em>and</em> it lives on the exact same elliptic curve <code>secp256k1</code>. Both ECDSA and Schnorr rely on the hardness of finding \(d\) from \(P = d \cdot G\). Shor's algorithm (chapter 10) solves that discrete log problem regardless of whether you sign with ECDSA or Schnorr.</p>
+  <p>In fact — hold on to this for chapter 8 — Taproot addresses (<code>bc1p…</code>) put the 32-byte x-only public key directly inside the address rather than behind a <code>HASH160</code>, which changes <em>when</em> your public key becomes visible to the world.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: x-only keys, tagged hashes, and MuSig2 rogue-key defense <span class="hint">BIP-340 details</span></summary>
+    <div class="body">
+      <p>Three practical engineering choices make BIP-340 slightly trickier than the textbook one-liner:</p>
+      <ul>
+        <li><strong>x-only public keys (32 bytes, not 33):</strong> every valid x-coordinate on <code>secp256k1</code> has two matching y-coordinates: one even, one odd (\(p - y\)). BIP-340 drops the <code>02</code>/<code>03</code> prefix byte and decrees "always pick the even \(y\)." If \(d \cdot G\) happens to land on an odd \(y\), the signer simply uses \(n - d\) instead. Same for \(R = k \cdot G\).</li>
+        <li><strong>Tagged hashes:</strong> BIP-340 computes \(e\) with <code>taggedHash("BIP0340/challenge", R.x, P.x, m)</code> so a signature challenge can never collide with a Taproot key tweak (<code>"TapTweak"</code>).</li>
+        <li><strong>Rogue-key attacks and MuSig2:</strong> if Alice publishes \(P_1\) first and naive addition \(P = P_1 + P_2\) is used, a sneaky Bob can pick a secret \(d_2\) and announce \(P_2 = d_2 \cdot G - P_1\) (he doesn't know \(P_2\)'s discrete log, and doesn't need to!). Then \(P = P_1 + (d_2 G - P_1) = d_2 G\), letting Bob spend their "joint" funds all by himself. <strong>MuSig2</strong> kills this attack by weighting each key with a hash coefficient \(a_i = H(L \parallel P_i)\) so \(P = a_1 P_1 + a_2 P_2\), which nobody can cancel out.</li>
+      </ul>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>BIP-340 Schnorr replaces ECDSA's inverse with the linear equation \(s = k + e \cdot d \bmod n\), verified by \(s \cdot G = R + e \cdot P\), in a fixed 64 bytes with 32-byte x-only public keys.</li>
+      <li>Linearity lets multiple signers combine keys and partial signatures (using MuSig2 coefficients to block rogue-key attacks) into one signature that looks identical to a single-user spend on chain.</li>
+      <li>Schnorr still relies on <code>secp256k1</code> discrete logs — so it is <em>not</em> post-quantum.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="7" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Why can Taproot Schnorr combine a 2-of-2 multisig into a single 64-byte signature whereas ECDSA cannot do so cleanly?</p>
+      <ol class="opts">
+        <li>Schnorr uses a larger 512-bit elliptic curve</li>
+        <li>Schnorr's signing equation \(s = k + e \cdot d\) is linear (no modular inverse \(k^{-1}\)), so partial signatures and public keys simply add together</li>
+        <li>Schnorr skips hashing the message</li>
+        <li>Schnorr relies on RSA factoring instead of elliptic curves</li>
+      </ol>
+      <p class="explain">Without ECDSA's \(k^{-1}\) division, \((s_1 + s_2)G = (R_1 + R_2) + e(P_1 + P_2)\) works automatically — letting any number of co-signers collapse into one key and one signature.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Does upgrading your coins from ECDSA to Taproot Schnorr protect them against Shor's quantum algorithm?</p>
+      <ol class="opts">
+        <li>Yes — Schnorr is post-quantum because it uses 32-byte x-only keys</li>
+        <li>Yes — MuSig2 coefficients stop quantum computers</li>
+        <li>Yes — BIP-340 tagged hashes make the curve discrete log quantum-safe</li>
+        <li>No — Schnorr uses the exact same <code>secp256k1</code> discrete log problem as ECDSA, which Shor's algorithm breaks</li>
+      </ol>
+      <p class="explain">Schnorr improves efficiency, privacy, and multisig ergonomics, but its security still rests on finding \(d\) from \(P = d \cdot G\) on <code>secp256k1</code> — the exact problem Shor's algorithm solves.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

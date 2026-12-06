@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Put every classical piece together: private keys to Bitcoin addresses, UTXOs and transactions, blocks and Merkle trees, and an interactive map of where every cryptographic lock sits.">
+  <meta property="og:title" content="Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Put every classical piece together: private keys to Bitcoin addresses, UTXOs and transactions, blocks and Merkle trees, and an interactive map of where every cryptographic lock sits.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="8">
+<main>
+  <p class="kicker">Chapter 8 · <span class="tag classical">classical</span></p>
+  <h1>How Bitcoin actually works</h1>
+  <p class="lede">You've built modular clocks, SHA-256, elliptic curves, ECDSA, and Schnorr. Now snap them together into the real Bitcoin machine — and see exactly where the quantum threat lands.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>A Bitcoin address is not an "account" — it's an encoded locking rule.</strong>
+        <code>P2PKH</code> (<code>1…</code>) and <code>P2WPKH</code> (<code>bc1q…</code>) lock coins to <code>HASH160(pubkey)</code> (hiding your public key at rest), while <code>P2PK</code> and Taproot <code>P2TR</code> (<code>bc1p…</code>) put the public key directly on chain.</li>
+      <li><strong>Bitcoin moves whole UTXOs (digital banknotes), not account balances.</strong>
+        Spending reveals your public key in the witness; sending change to a fresh address keeps exposure to minutes, whereas reusing an address exposes your key permanently.</li>
+      <li><strong>Blocks glue transactions together with <code>SHA-256d</code> Merkle trees and Proof of Work.</strong>
+        Out of six core cryptographic primitives inside Bitcoin, Shor's quantum algorithm threatens only the two elliptic-curve signature schemes — the four hash-based locks survive.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> This chapter is the bridge to the quantum half of the site.
+      Once you see <em>which</em> lock is an elliptic curve and <em>which</em> lock is a hash, headlines like "quantum computers will break Bitcoin's blockchain" stop making sense — you'll know the exact address types and spending habits that actually matter.</p>
+  </section>
+
+  <p>Four short lessons assemble the entire Bitcoin protocol from the primitives you already understand: the key-to-address pipeline, the UTXO transaction model, blocks and Merkle trees, and a complete map of every cryptographic lock before we turn on the quantum computer in chapter 9.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

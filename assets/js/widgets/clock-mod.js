@@ -30,6 +30,7 @@ const CSS = `
 .w-clock .legend .swatch { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: var(--c-classical); vertical-align: -.05em; }
 .w-clock .legend .ring { display: inline-block; width: .9em; height: .9em; border-radius: 50%; border: 2px dashed var(--accent); vertical-align: -.1em; }
 .w-clock .readout { margin-top: .75rem; }
+.w-clock .presets .btn { font-weight: 500; font-size: .9rem; min-height: 2.75rem; padding: .25rem .7rem; }
 .w-clock input[type="range"] { min-width: 8rem; }
 @media (max-width: 600px) { .w-clock .stage { grid-template-columns: 1fr; } .w-clock svg { max-width: 20rem; margin: 0 auto; } }
 `;
@@ -83,9 +84,26 @@ export function mount(host, opts = {}) {
   const bInput = el('input', { type: 'number', id: `${id}-b`, min: 0, max: 99, step: 1, value: state.b, inputmode: 'numeric' });
   aInput.style.width = bInput.style.width = '5rem';
 
-  const goBtn = el('button', { type: 'button', class: 'btn primary', text: 'Go' });
+  const goBtn = el('button', { type: 'button', class: 'btn primary', text: 'Animate' });
   const stepBtn = el('button', { type: 'button', class: 'btn', text: 'One step' });
   const resetBtn = el('button', { type: 'button', class: 'btn', text: 'Reset' });
+
+  const PRESETS = [
+    { label: '4 × 6 mod 12', n: 12, op: 'mul', a: 4, b: 6 },
+    { label: '4 × 6 mod 13', n: 13, op: 'mul', a: 4, b: 6 },
+    { label: '5 × 12 mod 12 (star)', n: 12, op: 'mul', a: 5, b: 12 },
+    { label: '10 + 17 mod 12', n: 12, op: 'add', a: 10, b: 17 },
+  ];
+  const presetBtns = PRESETS.map((p) => {
+    const btn = el('button', { type: 'button', class: 'btn', text: p.label });
+    btn.addEventListener('click', () => {
+      state.n = p.n; state.op = p.op; state.a = p.a; state.b = p.b;
+      nInput.value = String(p.n); nOut.textContent = String(p.n);
+      opSel.value = p.op; aInput.value = String(p.a); bInput.value = String(p.b);
+      drawFace(); showComplete();
+    });
+    return btn;
+  });
 
   const row1 = el('div', { class: 'controls' },
     el('label', { for: `${id}-n` }, 'Hours on the clock, n', nInput, nOut),
@@ -94,6 +112,8 @@ export function mount(host, opts = {}) {
     el('label', { for: `${id}-a` }, 'a', aInput),
     el('label', { for: `${id}-b` }, 'b', bInput),
     goBtn, stepBtn, resetBtn);
+  const row3 = el('div', { class: 'controls presets', role: 'group', 'aria-label': 'Example clock calculations' },
+    el('span', { text: 'Try:' }), ...presetBtns);
 
   // ---------- clock face ----------
   const C = 160, R = 110, LABEL_R = 141;
@@ -120,7 +140,7 @@ export function mount(host, opts = {}) {
   const stage = el('div', { class: 'stage' }, svgEl, panel);
   const readout = el('p', { class: 'readout', 'aria-live': 'polite' });
 
-  host.append(el('div', { class: 'w-clock' }, row1, row2, stage, readout));
+  host.append(el('div', { class: 'w-clock' }, row1, row2, row3, stage, readout));
 
   // ---------- geometry ----------
   const angleOf = (hours) => (hours / state.n) * 2 * Math.PI - Math.PI / 2;
@@ -206,7 +226,7 @@ export function mount(host, opts = {}) {
 
     svgDesc.textContent = `Clock with ${n} hours, numbered 0 to ${n - 1}. The hand points at ${Number(mod(s + (isAdd ? state.done : state.done * h), n))}.`
       + (lands.length && !isAdd ? ` Hours landed on: ${[...landedSet].sort((x, y) => x - y).join(', ')}.` : '');
-    stepBtn.disabled = finished;
+    stepBtn.disabled = k === 0;
   }
 
   function announce() {
@@ -291,21 +311,31 @@ export function mount(host, opts = {}) {
     render();
     const { s } = plan();
     readout.textContent = state.op === 'add'
-      ? `Ready: start at ${s} and walk ${state.b} hour${state.b === 1 ? '' : 's'} on a ${state.n}-hour clock. Press Go.`
-      : `Ready: start at 0 and jump ${state.a} hour${state.a === 1 ? '' : 's'}, ${state.b} time${state.b === 1 ? '' : 's'}, on a ${state.n}-hour clock. Press Go.`;
+      ? `Ready: start at ${s} and walk ${state.b} hour${state.b === 1 ? '' : 's'} on a ${state.n}-hour clock. Press Animate or One step.`
+      : `Ready: start at 0 and jump ${state.a} hour${state.a === 1 ? '' : 's'}, ${state.b} time${state.b === 1 ? '' : 's'}, on a ${state.n}-hour clock. Press Animate or One step.`;
+  }
+
+  /** Jump straight to the finished pattern so changes and initial load aren't blank. */
+  function showComplete() {
+    stopAnim();
+    const { h, k } = plan();
+    state.done = k;
+    state.travelled = k * h;
+    render();
+    announce();
   }
 
   // ---------- events ----------
   nInput.addEventListener('input', () => {
     state.n = clampInt(nInput.value, 2, 24, 12);
     nOut.textContent = String(state.n);
-    drawFace(); reset();
+    drawFace(); showComplete();
   });
-  opSel.addEventListener('change', () => { state.op = opSel.value; reset(); });
+  opSel.addEventListener('change', () => { state.op = opSel.value; showComplete(); });
   const numChange = () => {
     state.a = clampInt(aInput.value, 0, 99, 0);
     state.b = clampInt(bInput.value, 0, 99, 0);
-    reset();
+    showComplete();
   };
   aInput.addEventListener('change', () => { numChange(); aInput.value = state.a; });
   bInput.addEventListener('change', () => { numChange(); bInput.value = state.b; });
@@ -322,10 +352,13 @@ export function mount(host, opts = {}) {
   });
   stepBtn.addEventListener('click', () => {
     if (state.anim) return;
+    const { k } = plan();
+    if (k === 0) return;
+    if (state.done >= k) { state.done = 0; state.travelled = 0; render(); }
     runHops(1);
   });
   resetBtn.addEventListener('click', reset);
 
   drawFace();
-  reset();
+  showComplete();
 }

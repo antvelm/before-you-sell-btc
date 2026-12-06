@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Further reading &amp; primary sources · Chapter 14: Glossary &amp; further reading · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Curated primary sources behind Read This Before You Sell Your Bitcoin: Bitcoin BIPs, Shor and Google Quantum AI papers, NIST FIPS 203–205 standards, and the site's own zero-dependency math libraries.">
+  <meta property="og:title" content="Further reading &amp; primary sources · Chapter 14: Glossary &amp; further reading · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Curated primary sources behind Read This Before You Sell Your Bitcoin: Bitcoin BIPs, Shor and Google Quantum AI papers, NIST FIPS 203–205 standards, and the site's own zero-dependency math libraries.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="14" data-lesson="2">
+<main>
+  <h1>Further reading &amp; primary sources</h1>
+  <p class="lede">Don't take anyone's summary on faith — including ours. Every curve constant, resource estimate, BIP, and algorithm on this site traces directly to open papers and readable code.</p>
+
+  <h2 id="curated-list">Primary specs, papers, standards, and code</h2>
+  <p>Now that you have walked all the way from 12-hour clocks to post-quantum Bitcoin proposals, the primary literature is no longer locked behind a wall of intimidation. You can open Shor's 1995 paper, BIP-340, or NIST FIPS 205 and actually follow what the sections are doing.</p>
+  <p>Filter the curated list below by topic — or jump straight into the zero-dependency JavaScript math libraries running inside this very site:</p>
+
+  <figure class="widget" data-widget="reading-list" aria-labelledby="w-reading-title">
+    <p class="widget-title" id="w-reading-title">Curated further reading &amp; repository source files</p>
+    <div class="widget-host"></div>
+    <figcaption>Every link points to a primary specification, peer-reviewed / arXiv paper, official NIST publication, or readable source file in this repository.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: inspecting and testing this site's math libraries yourself <span class="hint">zero dependencies</span></summary>
+    <div class="body">
+      <p>Every interactive widget on this site runs on pure ES modules under <code>assets/js/lib/</code> — no bundlers, no opaque native binaries, and zero runtime npm packages. Readability beats clever micro-optimizations because "view source" is part of the lesson.</p>
+      <p>If you have Node.js installed, you can clone the repository and run the full vector test suite against official NIST, RFC 6979, and BIP-340/BIP-173 test vectors with a single command:</p>
+      <pre class="readout">git clone https://github.com/antvelm/before-you-sell-btc.git
+cd before-you-sell-btc
+npm test</pre>
+      <p>Every file in <code>assets/js/lib/</code> has no DOM access, so you can also import <code>modmath.js</code>, <code>hash.js</code>, <code>ec.js</code>, <code>schnorr.js</code>, <code>quantum.js</code>, <code>lamport.js</code>, or <code>lattice.js</code> directly in a Node REPL and experiment with real 256-bit <code>BigInt</code> arithmetic yourself.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Where to verify every claim at the primary source: Bitcoin BIPs (340, 341, 360, 361), arXiv quantum resource papers, and NIST's finalized PQC standards (FIPS 203–205, IR 8547).</li>
+      <li>How to inspect and run the pure-JavaScript cryptography and quantum simulation libraries powering this entire site.</li>
+      <li>You made it through all 15 chapters — from clock remainders to post-quantum Bitcoin. Whatever you decide about Bitcoin, you now own the math behind it.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="14" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Which NIST standard specifies the finalized stateless hash-based post-quantum signature scheme (formerly SPHINCS+)?</p>
+      <ol class="opts">
+        <li>FIPS 203 (ML-KEM)</li>
+        <li>FIPS 205 (SLH-DSA)</li>
+        <li>BIP-340 (Schnorr)</li>
+        <li>SEC 2 v2 (secp256k1)</li>
+      </ol>
+      <p class="explain">NIST finalized three standards in August 2024: FIPS 203 is ML-KEM (lattice encryption/KEM), FIPS 204 is ML-DSA (lattice signatures), and FIPS 205 is SLH-DSA (stateless hash-based signatures).</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Where do all fast-moving facts in Chapters 0 and 13 (quantum resource estimates, exposed supply numbers, and BIP statuses) live inside this repository?</p>
+      <ol class="opts">
+        <li>Hard-coded inside minified third-party bundles</li>
+        <li>Fetched from a live cryptocurrency price API</li>
+        <li>Inside a compiled WebAssembly binary</li>
+        <li>In <code>data/state-of-play.json</code>, with an <code>asOf</code> date, confidence tags, and primary source links</li>
+      </ol>
+      <p class="explain">Keeping all fast-moving facts in one dated JSON file (<code>data/state-of-play.json</code>) makes every claim transparent, auditable, and easy to keep up to date as papers and BIPs evolve.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

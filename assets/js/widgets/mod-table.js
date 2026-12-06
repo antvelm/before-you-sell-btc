@@ -1,37 +1,125 @@
 /**
- * Widget: mod-table. The whole multiplication table mod n as a heat-map.
+ * Widget: mod-table. The whole multiplication table mod n as an accessible ARIA grid.
  * Row a lists a·0, a·1, …, a·(n−1) mod n. A row containing a 1 means a has an inverse.
  * Cells with 1 are outlined, cells with 0 are hatched, and every row is marked ✓ or ✗ in text,
  * so nothing relies on colour. On a prime n every non-zero row is ✓.
+ * Uses a real <table role="grid"> inside a scroll wrapper with sticky headers so numbers stay
+ * legible even at n = 30 on a 360 px screen.
  * Options (data-*): n (default 12).
  */
 import { mod, gcd, factorSmall, isProbablePrime } from '../lib/modmath.js';
 
-const SVGNS = 'http://www.w3.org/2000/svg';
 const STYLE_ID = 'w-modtable-style';
 const MIN_N = 2, MAX_N = 30;
-const CELL = 26, HEAD = 28, MARK_W = 34;
 const CSS = `
-.w-modtable svg { width: 100%; height: auto; max-height: 40rem; display: block; margin: .75rem auto 0; touch-action: manipulation; }
-.w-modtable svg:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.w-modtable .cell { stroke: var(--bg-elev); stroke-width: 1; }
-.w-modtable .hatch-line { stroke: var(--fg-muted); stroke-width: 1.4; }
-.w-modtable .num { fill: var(--fg); font-family: var(--font-mono); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.w-modtable .num.one { font-weight: 800; }
-.w-modtable .one-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; }
-.w-modtable .head { fill: var(--fg-muted); font-family: var(--font-mono); text-anchor: middle; dominant-baseline: central; font-weight: 700; }
-.w-modtable .mark { font-family: var(--font-ui); text-anchor: middle; dominant-baseline: central; font-weight: 800; }
-.w-modtable .mark.yes { fill: var(--c-pq); }
-.w-modtable .mark.no { fill: var(--c-danger); }
-.w-modtable .row.dead .cells { opacity: .38; }
-.w-modtable .row-hit { fill: transparent; cursor: pointer; }
-.w-modtable .sel { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-dasharray: 5 3; }
 .w-modtable .summary { margin: .5rem 0 0; font-weight: 600; }
 .w-modtable .summary .yes { color: var(--c-pq); }
-.w-modtable .hint { font-size: .85rem; color: var(--fg-muted); margin: .35rem 0 0; }
+.w-modtable .hint { font-size: .85rem; color: var(--fg-muted); margin: .4rem 0 0; }
 .w-modtable .quick .btn { font-weight: 500; font-size: .9rem; min-height: 2.75rem; padding: .25rem .7rem; }
 .w-modtable .quick .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .w-modtable input[type="range"] { min-width: 8rem; }
+.w-modtable .grid-scroll {
+  margin-top: .75rem;
+  overflow: auto;
+  max-height: 28rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  -webkit-overflow-scrolling: touch;
+}
+.w-modtable .grid-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.w-modtable table.mod-grid {
+  border-collapse: separate;
+  border-spacing: 1px;
+  width: max-content;
+  margin: 0 auto;
+  font-family: var(--font-mono);
+  font-size: .84rem;
+  background: var(--bg-elev);
+}
+.w-modtable table.mod-grid th,
+.w-modtable table.mod-grid td {
+  min-width: 2.05rem;
+  height: 2.05rem;
+  padding: 0 .2rem;
+  text-align: center;
+  vertical-align: middle;
+  border: none;
+  line-height: 1;
+}
+.w-modtable table.mod-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-elev);
+  color: var(--fg-muted);
+  font-weight: 700;
+}
+.w-modtable table.mod-grid tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-elev);
+  color: var(--fg-muted);
+  font-weight: 700;
+}
+.w-modtable table.mod-grid thead th.corner {
+  left: 0;
+  z-index: 3;
+}
+.w-modtable table.mod-grid td.mark {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--bg-elev);
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 1rem;
+  min-width: 2.2rem;
+}
+.w-modtable table.mod-grid thead th.mark-h {
+  right: 0;
+  z-index: 3;
+  font-family: var(--font-ui);
+  font-size: .75rem;
+}
+.w-modtable table.mod-grid td.mark.yes { color: var(--c-pq); }
+.w-modtable table.mod-grid td.mark.no { color: var(--c-danger); }
+.w-modtable table.mod-grid tbody tr { cursor: pointer; }
+.w-modtable table.mod-grid tbody tr.dead td.val { opacity: .45; }
+.w-modtable table.mod-grid td.val {
+  color: var(--fg);
+  border-radius: 3px;
+}
+.w-modtable table.mod-grid td.val.zero {
+  background-color: var(--bg-sunk);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--fg-muted) 26%, transparent) 4px 5.5px
+  );
+}
+.w-modtable table.mod-grid td.val.one {
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+.w-modtable table.mod-grid tbody tr[aria-selected="true"] th[scope="row"],
+.w-modtable table.mod-grid tbody tr[aria-selected="true"] td {
+  outline: none;
+  box-shadow: inset 0 2px 0 var(--fg), inset 0 -2px 0 var(--fg);
+}
+.w-modtable table.mod-grid tbody tr[aria-selected="true"] th[scope="row"] {
+  color: var(--fg);
+  box-shadow: inset 2px 2px 0 var(--fg), inset 0 -2px 0 var(--fg);
+}
+.w-modtable table.mod-grid tbody tr[aria-selected="true"] td.mark {
+  box-shadow: inset 0 2px 0 var(--fg), inset -2px -2px 0 var(--fg);
+}
+.w-modtable table.mod-grid tbody tr[aria-selected="true"] td.val.one {
+  box-shadow: inset 0 0 0 2.5px var(--accent), inset 0 2px 0 var(--fg), inset 0 -2px 0 var(--fg);
+}
+.w-modtable table.mod-grid tbody tr:hover th[scope="row"] { color: var(--fg); }
+.w-modtable .readout { margin-top: .65rem; }
 `;
 
 let uid = 0;
@@ -44,11 +132,6 @@ function el(tag, attrs = {}, ...kids) {
   e.append(...kids);
   return e;
 }
-function svg(tag, attrs = {}) {
-  const e = document.createElementNS(SVGNS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  return e;
-}
 const clampN = (v) => {
   const x = Math.round(Number(v));
   return Number.isFinite(x) ? Math.min(MAX_N, Math.max(MIN_N, x)) : 12;
@@ -59,6 +142,7 @@ export function mount(host, opts = {}) {
   const id = `wmt${++uid}`;
   let n = clampN(opts.n ?? 12);
   let sel = 4 % n;
+  let rowEls = [];
 
   // ---------- controls ----------
   const nIn = el('input', { type: 'range', id: `${id}-n`, min: MIN_N, max: MAX_N, step: 1, value: n });
@@ -77,25 +161,32 @@ export function mount(host, opts = {}) {
     el('span', { text: 'Quick picks:' }), ...quick);
 
   const summary = el('p', { class: 'summary' });
-  const svgEl = svg('svg', {
-    tabindex: '0', role: 'img',
-    'aria-labelledby': `${id}-t`,
+  const table = el('table', {
+    class: 'mod-grid',
+    role: 'grid',
     'aria-describedby': `${id}-hint`,
   });
-  const title = svg('title', { id: `${id}-t` });
-  const defs = svg('defs');
-  const hatch = svg('pattern', { id: `${id}-hatch`, patternUnits: 'userSpaceOnUse', width: 6, height: 6, patternTransform: 'rotate(45)' });
-  hatch.append(svg('line', { class: 'hatch-line', x1: 0, y1: 0, x2: 0, y2: 6 }));
-  defs.append(hatch);
-  const gridG = svg('g');
-  const selRect = svg('rect', { class: 'sel', rx: 3 });
-  svgEl.append(title, defs, gridG, selRect);
-  const hint = el('p', { class: 'hint', id: `${id}-hint`,
-    text: 'Tap a row, or focus the table and use the ↑ ↓ arrow keys, to inspect it. ✓ = the row contains a 1 (an inverse exists). ✗ = it never does.' });
-  const readout = el('p', { class: 'readout', 'aria-live': 'polite' });
-  host.append(el('div', { class: 'w-modtable' }, row1, row2, summary, svgEl, hint, readout));
+  const caption = el('caption', { class: 'visually-hidden' });
+  const thead = el('thead');
+  const tbody = el('tbody');
+  table.append(caption, thead, tbody);
 
-  // ---------- drawing ----------
+  const scrollWrap = el('div', {
+    class: 'grid-scroll',
+    tabindex: '0',
+    role: 'region',
+    'aria-label': 'Multiplication table',
+  }, table);
+
+  const hint = el('p', {
+    class: 'hint',
+    id: `${id}-hint`,
+    text: 'Tap a row, or focus the table and use ↑ ↓ arrow keys, to inspect it. On large n, scroll sideways to read every column. ✓ = contains a 1 (inverse exists). ✗ = no inverse.',
+  });
+  const readout = el('p', { class: 'readout', 'aria-live': 'polite' });
+  host.append(el('div', { class: 'w-modtable' }, row1, row2, summary, scrollWrap, hint, readout));
+
+  // ---------- data ----------
   function rowInfo(a) {
     const vals = Array.from({ length: n }, (_, b) => Number(mod(a * b, n)));
     const inv = vals.indexOf(1);
@@ -103,56 +194,47 @@ export function mount(host, opts = {}) {
   }
 
   function draw() {
-    const W = HEAD + n * CELL + MARK_W, H = HEAD + n * CELL;
-    svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const fs = n <= 16 ? 12 : 11;
-    gridG.replaceChildren();
+    thead.replaceChildren();
+    tbody.replaceChildren();
+    rowEls = [];
 
-    // column headers
-    const corner = svg('text', { class: 'head', x: HEAD / 2, y: HEAD / 2, 'font-size': fs });
-    corner.textContent = '×';
-    gridG.append(corner);
+    const headRow = el('tr', { role: 'row' },
+      el('th', { scope: 'col', class: 'corner', role: 'columnheader', 'aria-label': 'multiply', text: '×' }));
     for (let b = 0; b < n; b++) {
-      const t = svg('text', { class: 'head', x: HEAD + b * CELL + CELL / 2, y: HEAD / 2, 'font-size': fs });
-      t.textContent = String(b);
-      gridG.append(t);
+      headRow.append(el('th', { scope: 'col', role: 'columnheader', text: String(b) }));
     }
-    // rows
+    headRow.append(el('th', { scope: 'col', class: 'mark-h', role: 'columnheader', 'aria-label': 'Has inverse', text: 'inv' }));
+    thead.append(headRow);
+
     for (let a = 0; a < n; a++) {
       const { vals, inv } = rowInfo(a);
-      const y = HEAD + a * CELL;
-      const rowG = svg('g', { class: `row${inv < 0 ? ' dead' : ''}` });
-      const head = svg('text', { class: 'head', x: HEAD / 2, y: y + CELL / 2, 'font-size': fs });
-      head.textContent = String(a);
-      const cells = svg('g', { class: 'cells' });
-      vals.forEach((v, b) => {
-        const x = HEAD + b * CELL;
-        const pct = v === 0 ? 0 : Math.round(10 + 48 * (v / Math.max(1, n - 1)));
-        const r = svg('rect', { class: 'cell', x, y, width: CELL, height: CELL });
-        r.style.fill = v === 0 ? 'var(--bg-sunk)' : `color-mix(in srgb, var(--c-classical) ${pct}%, var(--bg-elev))`;
-        cells.append(r);
-        if (v === 0) cells.append(svg('rect', { x, y, width: CELL, height: CELL, fill: `url(#${id}-hatch)` }));
-        if (v === 1) cells.append(svg('rect', { class: 'one-ring', x: x + 2, y: y + 2, width: CELL - 4, height: CELL - 4, rx: 3 }));
-        const t = svg('text', { class: `num${v === 1 ? ' one' : ''}`, x: x + CELL / 2, y: y + CELL / 2, 'font-size': fs });
-        t.textContent = String(v);
-        cells.append(t);
+      const tr = el('tr', {
+        role: 'row',
+        class: inv < 0 ? 'dead' : '',
+        'aria-selected': String(a === sel),
       });
-      const mark = svg('text', { class: `mark ${inv >= 0 ? 'yes' : 'no'}`, x: HEAD + n * CELL + MARK_W / 2, y: y + CELL / 2, 'font-size': 16 });
-      mark.textContent = inv >= 0 ? '✓' : '✗';
-      const hit = svg('rect', { class: 'row-hit', x: 0, y, width: W, height: CELL });
-      hit.addEventListener('click', () => select(a, true));
-      rowG.append(head, cells, mark, hit);
-      gridG.append(rowG);
+      tr.append(el('th', { scope: 'row', role: 'rowheader', text: String(a) }));
+      vals.forEach((v) => {
+        const cls = v === 0 ? 'val zero' : v === 1 ? 'val one' : 'val';
+        const td = el('td', { class: cls, role: 'gridcell', text: String(v) });
+        if (v !== 0) {
+          const pct = Math.round(10 + 48 * (v / Math.max(1, n - 1)));
+          td.style.backgroundColor = `color-mix(in srgb, var(--c-classical) ${pct}%, var(--bg-elev))`;
+        }
+        tr.append(td);
+      });
+      tr.append(el('td', {
+        class: `mark ${inv >= 0 ? 'yes' : 'no'}`,
+        role: 'gridcell',
+        'aria-label': inv >= 0 ? 'has inverse' : 'no inverse',
+        text: inv >= 0 ? '✓' : '✗',
+      }));
+      tr.addEventListener('click', () => select(a, true));
+      tbody.append(tr);
+      rowEls.push(tr);
     }
-    placeSel();
-    describeTable();
-  }
 
-  function placeSel() {
-    selRect.setAttribute('x', 1);
-    selRect.setAttribute('y', HEAD + sel * CELL);
-    selRect.setAttribute('width', HEAD + n * CELL + MARK_W - 2);
-    selRect.setAttribute('height', CELL);
+    describeTable();
   }
 
   function describeTable() {
@@ -166,7 +248,8 @@ export function mount(host, opts = {}) {
     } else {
       summary.append(`n = ${n} = ${factors} is composite. Only ${good.length} of the ${n - 1} non-zero rows have an inverse: ${good.join(', ')}.`);
     }
-    title.textContent = `Multiplication table modulo ${n}. ${isPrime ? 'Every non-zero row contains a 1.' : `Rows containing a 1: ${good.join(', ')}.`}`;
+    caption.textContent = `Multiplication table modulo ${n}. ${isPrime ? 'Every non-zero row contains a 1.' : `Rows containing a 1: ${good.join(', ')}.`}`;
+    table.setAttribute('aria-label', `Multiplication table modulo ${n}`);
     quick.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.textContent) === n)));
   }
 
@@ -186,10 +269,11 @@ export function mount(host, opts = {}) {
     readout.textContent = msg;
   }
 
-  function select(a, announce) {
+  function select(a, announce, scrollRow = false) {
     sel = Math.min(n - 1, Math.max(0, a));
     rowIn.value = String(sel);
-    placeSel();
+    rowEls.forEach((tr, idx) => tr.setAttribute('aria-selected', String(idx === sel)));
+    if (scrollRow && rowEls[sel]) rowEls[sel].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (announce) describeRow();
   }
 
@@ -208,14 +292,14 @@ export function mount(host, opts = {}) {
   nIn.addEventListener('input', () => setN(nIn.value));
   rowIn.addEventListener('input', () => {
     const v = Math.round(Number(rowIn.value));
-    if (Number.isFinite(v) && v >= 0 && v < n) select(v, true);
+    if (Number.isFinite(v) && v >= 0 && v < n) select(v, true, true);
   });
-  rowIn.addEventListener('change', () => select(Math.round(Number(rowIn.value)) || 0, true));
-  svgEl.addEventListener('keydown', (e) => {
+  rowIn.addEventListener('change', () => select(Math.round(Number(rowIn.value)) || 0, true, true));
+  scrollWrap.addEventListener('keydown', (e) => {
     const moves = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 };
-    if (e.key in moves) { e.preventDefault(); select(sel + moves[e.key], true); }
-    else if (e.key === 'Home') { e.preventDefault(); select(0, true); }
-    else if (e.key === 'End') { e.preventDefault(); select(n - 1, true); }
+    if (e.key in moves) { e.preventDefault(); select(sel + moves[e.key], true, true); }
+    else if (e.key === 'Home') { e.preventDefault(); select(0, true, true); }
+    else if (e.key === 'End') { e.preventDefault(); select(n - 1, true, true); }
   });
 
   draw();

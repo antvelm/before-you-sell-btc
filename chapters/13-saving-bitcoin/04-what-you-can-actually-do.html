@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Short exposure, the mempool race, and what you can do · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why hiding behind a hash is not full immunity once fast quantum hardware exists: the exponential mempool confirmation race, plus calm key-hygiene habits today.">
+  <meta property="og:title" content="Short exposure, the mempool race, and what you can do · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why hiding behind a hash is not full immunity once fast quantum hardware exists: the exponential mempool confirmation race, plus calm key-hygiene habits today.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="13" data-lesson="4">
+<main>
+  <h1>Short exposure, the mempool race, and what you can do</h1>
+  <p class="lede">Fresh hashed addresses hide your public key while your coins sit still — until the exact minute you try to spend them.</p>
+
+  <h2 id="the-race">Why "just don't reuse addresses" is only half the story</h2>
+  <p>In Lesson 1, we drew a bright line between <strong>long exposure</strong> (your public key sits on-chain for months or years) and <strong>hashed-at-rest</strong> outputs (the ledger only sees a hash).</p>
+  <p>You might reasonably ask: if 70% of Bitcoin hides behind a hash, why bother upgrading Bitcoin's signature scheme at all? Couldn't everyone just use fresh <code>P2WPKH</code> addresses forever?</p>
+  <p>Not once fast quantum hardware exists — because of <strong>short exposure</strong>. The moment you spend a hashed UTXO, your transaction has to reveal the real public key \(Q\) alongside your signature so nodes can verify it. Until a miner packs your transaction into a block, that public key sits in the public mempool.</p>
+  <p>Bitcoin blocks arrive randomly like radioactive decays, with an average wait of \(\bar{T} = 10\) minutes. Suppose your fee is high enough for the very next block, and a future quantum computer needs \(t = 9\) minutes (Google Quantum AI's March 2026 fast-clock estimate from a primed state) to crack \(Q\) and broadcast a higher-fee rival spend to itself. How often does a single Bitcoin block take longer than 9 minutes?</p>
+  <p>About <strong>41% of the time</strong>! Here is the exact formula behind that number:</p>
+  \[ P(\text{next block takes } > t) = e^{-t / \bar{T}}. \]
+  <p>Plug in \(t = 9\) and \(\bar{T} = 10\): \(e^{-0.9} \approx 0.407\). Even if the attacker needs 20 minutes from scratch, \(e^{-20/10} = e^{-2} \approx 13.5\%\) of blocks still take longer than 20 minutes. And if the mempool is busy so your fee puts you 3 blocks back in line, your average wait jumps to 30 minutes and the attacker's odds soar past 67%.</p>
+
+  <p>Play with the attack time and fee tier below — and roll 10 random mempool races to see how erratic 10-minute blocks really are:</p>
+
+  <figure class="widget" data-widget="exposure-window" aria-labelledby="w-window-title">
+    <p class="widget-title" id="w-window-title">Short exposure vs. long exposure: the mempool race simulator</p>
+    <div class="widget-host"></div>
+    <figcaption>Uses the exact Erlang / exponential confirmation-time distribution with \(\bar{T} = 10\) min/block, and presets loaded from <code>data/state-of-play.json</code>. Remember: these races only begin <em>after</em> a fast fault-tolerant CRQC actually exists.</figcaption>
+  </figure>
+
+  <h2 id="good-hygiene">So what can a normal person actually do today?</h2>
+  <p>Take a breath. Look back at the gap between theory and hardware: Google's March 2026 estimate calls for roughly 1,200–1,450 error-corrected logical qubits (hundreds of thousands of low-error physical qubits) and tens of millions of Toffoli gates. Today's best experiments sit around ~100 logical qubits, and the largest public quantum ECC break is <strong>15 bits</strong> (against Bitcoin's 256).</p>
+  <p>That means you have time to be sensible rather than frantic. Purely from a technical key-hygiene perspective (not financial advice!), four calm habits stand out:</p>
+  <ol>
+    <li><strong>Don't reuse addresses.</strong> Every modern HD wallet automatically generates a fresh receive and change address for each transaction. Avoiding address reuse shrinks the operational exposure bucket today, improves privacy right now, and costs nothing.</li>
+    <li><strong>Know what address format you use.</strong> Native SegWit <code>P2WPKH</code> (<code>bc1q…</code>) hides your public key behind <code>HASH160</code> at rest; Taproot <code>P2TR</code> (<code>bc1p…</code>) exposes its tweaked key at rest. Neither is broken by existing hardware, and there is no rush — simply knowing the difference beats guessing.</li>
+    <li><strong>Judge headlines by concrete milestones, not screenshots.</strong> Next time social media screams "quantum broke Bitcoin," ask three questions: <em>Is it classical or quantum?</em> <em>Does it target secp256k1 or something else?</em> <em>How many error-corrected logical qubits and Toffoli gates did it actually run on real hardware?</em></li>
+    <li><strong>Wait for open, audited Bitcoin consensus upgrades.</strong> When real post-quantum outputs ship in Bitcoin Core and major hardware wallets, you will hear about it from public BIPs and open-source maintainers — never from a DM or a "claim your quantum-safe coins" website.</li>
+  </ol>
+
+  <aside class="callout warn">
+    <p><span class="label">Watch out for "quantum migration" scams:</span> the single biggest immediate threat from quantum headlines is social engineering. Never type your 12- or 24-word seed phrase into any website, bot, or third-party app claiming to "upgrade" or "quantum-shield" your wallet. Real Bitcoin protocol upgrades never ask for your seed phrase online.</p>
+  </aside>
+
+  <aside class="callout note">
+    <p><span class="label">Not financial advice:</span> nothing on this site recommends buying, selling, or holding bitcoin or any other asset. Our goal is that you now own the underlying math — from 12-hour clocks to Shor's QFT to NIST FIPS 205 — so your decisions rest on understanding instead of panic.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: waiting \(k\) blocks (the Erlang formula) and miner-level races <span class="hint">mempool mechanics</span></summary>
+    <div class="body">
+      <p>When the mempool is empty and your fee places your transaction in the very next block (\(k = 1\)), confirmation time follows an exponential distribution with rate \(\lambda = 1 / 10\text{ min}^{-1}\), giving \(P(T_1 > t) = e^{-\lambda t}\).</p>
+      <p>When the mempool is congested and your transaction waits for the \(k\)-th block to arrive, the waiting time \(T_k\) is the sum of \(k\) independent exponential intervals — an <strong>Erlang distribution</strong>. Its probability of exceeding \(t\) minutes is the exact Poisson sum of seeing fewer than \(k\) blocks in \(t\) minutes:</p>
+      \[ P(T_k > t) = e^{-\lambda t} \sum_{j=0}^{k-1} \frac{(\lambda t)^j}{j!}. \]
+      <p>Check \(k = 3\) and \(t = 20\) min (\(\lambda t = 2\)):</p>
+      \[ P(T_3 > 20) = e^{-2}\left(1 + 2 + \frac{2^2}{2}\right) = 5e^{-2} \approx 0.677 \text{ (67.7\%)}. \]
+      <p>Two practical wrinkles make a real mempool race even trickier than this clean formula:</p>
+      <ul>
+        <li><strong>Replace-by-fee (RBF):</strong> once an attacker recovers your private key, they don't just submit a competing transaction — they attach a much higher fee to bribe miners into picking theirs instead of yours.</li>
+        <li><strong>Transaction propagation &amp; commit-reveal ideas:</strong> researchers have explored quantum-resistant commit-reveal schemes (committing to a hash of your spend in block \(N\), then revealing the public key only once your commitment is already buried) as a partial stopgap — though a clean post-quantum signature opcode solves the problem directly without multi-step UX.</li>
+      </ul>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Fresh hashed addresses eliminate long exposure, but still face short exposure in the mempool while waiting to confirm.</li>
+      <li>Because Bitcoin blocks arrive randomly with mean \(\bar{T} = 10\) minutes, \(P(T > t) = e^{-t/10}\): even a 9-minute quantum attack beats the next block ~41% of the time once such hardware exists.</li>
+      <li>Calm technical hygiene today means avoiding address reuse, ignoring scam "quantum-migration" tools, and tracking real hardware and BIP milestones.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="13" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>If your transaction targets the very next Bitcoin block (\(\bar{T} = 10\) min) and a future quantum computer needs \(t = 10\) minutes to recover your public key from the mempool, roughly how often does the block take longer than 10 minutes?</p>
+      <ol class="opts">
+        <li>0% — blocks always arrive in exactly 10 minutes</li>
+        <li>About 36.8% of the time (\(e^{-10/10} = e^{-1} \approx 0.368\))</li>
+        <li>Exactly 50% of the time</li>
+        <li>About 99% of the time</li>
+      </ol>
+      <p class="explain">Bitcoin block times are exponential with mean 10 minutes, not fixed clocks! Because the distribution is right-skewed, the median block time is ~6.9 minutes and \(e^{-1} \approx 36.8\%\) of blocks take longer than the 10-minute average.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Why isn't "just keep using fresh hashed P2WPKH addresses forever" a complete long-term defense against a fast CRQC?</p>
+      <ol class="opts">
+        <li>Because Grover's algorithm breaks HASH160 in 9 minutes</li>
+        <li>Because P2WPKH addresses publish the private key on-chain</li>
+        <li>Because Bitcoin nodes reject P2WPKH transactions after 2030</li>
+        <li>Because spending a hashed output still reveals its public key in the mempool, creating a short-exposure race before confirmation</li>
+      </ol>
+      <p class="explain">Hiding behind a hash stops long exposure at rest, but every spend reveals the raw public key while waiting in the mempool. Once fast quantum hardware can break secp256k1 in minutes, post-quantum signatures are needed to close that window too.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

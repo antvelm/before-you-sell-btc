@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Grover's quantum search amplifies a needle's amplitude in √N steps, why SHA-256 and AES-256 survive, and why quantum computers won't instantly hijack Bitcoin mining.">
+  <meta property="og:title" content="Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Grover's quantum search amplifies a needle's amplitude in √N steps, why SHA-256 and AES-256 survive, and why quantum computers won't instantly hijack Bitcoin mining.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="11">
+<main>
+  <p class="kicker">Chapter 11 · <span class="tag quantum">quantum</span></p>
+  <h1>Grover's algorithm</h1>
+  <p class="lede">Shor's algorithm blew the doors off elliptic curves because they have hidden mathematical rhythm.
+    Hash functions have no rhythm at all — so quantum computers fall back to Grover's algorithm, which is a much gentler threat.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>Grover searches an unstructured haystack of \(N\) items in roughly \(\sqrt{N}\) steps</strong> by
+        repeatedly flipping the needle's sign and reflecting every amplitude about the mean.</li>
+      <li><strong>A square-root speedup is quadratic, not exponential — and it is provably the best any quantum
+        algorithm can do</strong> on a black-box search. Doubling a key or hash size completely cancels it.</li>
+      <li><strong>Grover is stubbornly serial:</strong> splitting a search across \(M\) quantum machines only speeds
+        it up by \(\sqrt{M}\), while classical ASICs scale by \(M\) and clock orders of magnitude faster.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> Bitcoin's hashes survive. SHA-256 drops from
+      \(2^{256}\) to \(2^{128}\) sequential quantum steps (still unreachable for the rest of cosmic history),
+      HASH160 addresses still sit at \(2^{80}\) sequential steps, and Bitcoin's mining difficulty simply adjusts if
+      faster hardware ever shows up. Your real quantum homework is signatures (chapters 10 and 12), not hashes.</p>
+  </section>
+
+  <p>Three short lessons unpack the whole story: watch the real quantum simulator amplify a needle's bar step by step,
+    test how \(\sqrt{N}\) scales against AES and SHA-256, and pit a farm of Bitcoin ASICs against a room full of
+    quantum miners.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

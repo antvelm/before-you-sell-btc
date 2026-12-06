@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The December 2026 scare, decoded · Chapter 0: Why care? · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Separating headline panic from primary sources in the December 2026 quantum-cryptography scare.">
+  <meta property="og:title" content="The December 2026 scare, decoded · Chapter 0: Why care? · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Separating headline panic from primary sources in the December 2026 quantum-cryptography scare.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="0" data-lesson="1">
+<main>
+  <h1>The December 2026 scare, decoded</h1>
+  <p class="lede">Three announcements in four days set off a billion-dollar sell-off. Almost nobody read past the headlines.</p>
+
+  <h2 id="what-happened">Four days in late 2026</h2>
+  <p>Between November 30 and December 3, 2026, crypto Twitter went from business as usual to "AI just broke Bitcoin's encryption".
+    Roughly $1.4 billion in leveraged positions liquidated as price slid toward $50,000. If you only saw the screenshots, it sounded
+    like someone had quietly cracked Satoshi's private keys.</p>
+  <p>When you read the actual primary documents, a much calmer — and far more interesting — picture appears. Three separate things
+    happened in the same week, and the internet mashed them into one scary soup:</p>
+  <ol>
+    <li><strong>November 30:</strong> Anthropic published a theoretical <span class="t-quantum">quantum</span> algorithm against
+      certain <em>structured lattice</em> problems (with formal Lean 4 proofs). Lattices are a <span class="t-pq">post-quantum</span>
+      candidate family, not what Bitcoin uses today — and cryptographers called the algorithm "galactic", meaning its runtime is
+      astronomical even on a hypothetical quantum computer.</li>
+    <li><strong>December 2:</strong> The White House ONCD, NSA and CISA issued a joint statement noting that frontier AI models
+      had solved previously unsolved math problems with implications for cryptography, and urging agencies to accelerate their
+      post-quantum migration. In the same breath, they stated this did <em>"not present an immediate and widespread threat"</em>
+      and named no broken algorithm.</li>
+    <li><strong>December 3:</strong> Nine prominent Bitcoin developers published a joint statement making post-quantum signatures
+      their top priority, with a goal of drafting a scheme and output type by the end of January 2027 — while explicitly saying
+      they were <em>"not aware of any concrete attacks"</em>.</li>
+  </ol>
+
+  <p>Every fast-moving claim on this site comes from a single dated data file, <code>data/state-of-play.json</code>, with primary
+    links attached so you can check our homework. Filter and inspect the timeline below:</p>
+
+  <figure class="widget" data-widget="scare-decoded" aria-labelledby="w-scare-title">
+    <p class="widget-title" id="w-scare-title">Headline vs. reality: the December 2026 timeline</p>
+    <div class="widget-host"></div>
+    <figcaption>Loaded live from <code>data/state-of-play.json</code>. Each card separates what actually happened from what the
+      panic headlines implied, and links straight to the primary source.</figcaption>
+  </figure>
+
+  <h2 id="why-it-still-matters">Wait — so is the quantum threat fake?</h2>
+  <p>No! That is the trap in the <em>other</em> direction. Dismissing the December 2026 panic as "pure FUD" misses the real
+    engineering reason those nine Bitcoin developers sat down and wrote a joint statement.</p>
+  <p>Earlier in 2026 (March 30), Google Quantum AI published a paper sharply reducing the estimated quantum resources needed to
+    break Bitcoin's elliptic curve (<code>secp256k1</code>): down to at most 1,200–1,450 error-corrected logical qubits and under
+    500,000 noisy physical qubits, running in minutes once such a machine exists. Nobody has built that machine yet — not even
+    close — but upgrading a decentralized network worth hundreds of billions of dollars takes <em>years</em> of consensus, wallet
+    updates and user migration.</p>
+
+  <aside class="callout note">
+    <p><span class="label">Not financial advice:</span> this site will never tell you to buy, hold or sell anything.
+      Its job is to hand you the actual mathematics behind every claim so that the next time a "quantum breaks crypto" headline
+      drops, you can tell in sixty seconds whether it is a real break, a theoretical paper, or a slow news day.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why a lattice paper rattled Bitcoin markets anyway <span class="hint">secondary effects</span></summary>
+    <div class="body">
+      <p>Bitcoin does not use lattices; it uses the elliptic curve <code>secp256k1</code> (chapter 6) and the hash function
+        <code>SHA-256</code> (chapter 2). So why did a paper about structured lattices make Bitcoin researchers pay attention?</p>
+      <p>Because two of the leading <span class="t-pq">post-quantum</span> signature standards — NIST's <strong>ML-DSA</strong>
+        (Dilithium, FIPS 204) and <strong>FN-DSA</strong> (Falcon, draft FIPS 206, which is NTRU-based) — rely on structured
+        lattices for their small signatures. Even though independent reviewers (CIRG, PQShield) quickly confirmed that Anthropic's
+        algorithm gives no classical speedup and does not apply directly to ML-DSA's parameter choices (where security scales via
+        module rank \(k\) at fixed dimension \(n = 256\)), it reminded everyone of a conservative principle:</p>
+      <p><strong>Hash-based signatures</strong> (like SLH-DSA / FIPS 205 and the Bitcoin-specific SHRINCS proposal) rely on nothing
+        more exotic than the security of SHA-256 — the exact hash function Bitcoin already trusts. Their downside is signature size
+        (kilobytes instead of 64 bytes). That trade-off between lattice compactness and hash-based conservatism is at the heart of
+        chapters 12 and 13.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>None of the December 2026 announcements broke Bitcoin's elliptic curve or SHA-256; the lattice paper targeted a different, post-quantum family and was purely theoretical ("galactic").</li>
+      <li>The real reason developers are accelerating post-quantum planning is lead time: migrating Bitcoin cleanly takes years, long before hardware reaches the ~1,200 logical qubits estimated by Google Quantum AI.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="0" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>What did Anthropic's November 30, 2026 quantum algorithm actually target?</p>
+      <ol class="opts">
+        <li>Bitcoin's SHA-256 mining algorithm</li>
+        <li>Bitcoin's secp256k1 elliptic-curve signatures</li>
+        <li>Structured lattice problems (a post-quantum candidate family), with "galactic" runtime</li>
+        <li>AES-256 disk encryption</li>
+      </ol>
+      <p class="explain">It targeted structured lattice problems (Module-LWE/SIS with small rank and NTRU on power-of-two cyclotomics) — unrelated to secp256k1 or SHA-256, quantum-only, and far too slow in practice to threaten current parameters.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>Why did nine Bitcoin developers call post-quantum signatures their top priority on December 3, 2026, even while saying they knew of no concrete attacks?</p>
+      <ol class="opts">
+        <li>Because quantum computers already broke 256-bit elliptic curves in 2026</li>
+        <li>Because designing, standardizing, and migrating a decentralized network takes years, so work has to start well before dangerous hardware exists</li>
+        <li>Because SHA-256 was deprecated by NIST in October 2026</li>
+        <li>Because lattice signatures are smaller than 64-byte Schnorr signatures</li>
+      </ol>
+      <p class="explain">Protocol upgrades and coin migration take years of careful engineering and consensus. Hardware is nowhere near 256-bit ECC yet (the record is 15 bits), SHA-256 is not deprecated, and all post-quantum signatures are substantially larger than 64-byte Schnorr.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

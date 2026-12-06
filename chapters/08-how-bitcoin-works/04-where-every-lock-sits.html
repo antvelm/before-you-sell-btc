@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where every cryptographic lock sits · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="A complete inventory of all six cryptographic primitives inside Bitcoin — separating the elliptic-curve locks Shor's algorithm breaks from the hash-based locks that survive.">
+  <meta property="og:title" content="Where every cryptographic lock sits · Chapter 8: How Bitcoin actually works · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="A complete inventory of all six cryptographic primitives inside Bitcoin — separating the elliptic-curve locks Shor's algorithm breaks from the hash-based locks that survive.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="8" data-lesson="4">
+<main>
+  <h1>Where every cryptographic lock sits</h1>
+  <p class="lede">Before we step into the quantum half of this explainer, let's put every piece of Bitcoin's cryptography on one table — and draw a bright red circle around the exact two locks at risk.</p>
+
+  <h2 id="two-families">The great divide: structured math vs. blenders</h2>
+  <p>Look back across chapters 1 through 8. Every cryptographic primitive inside Bitcoin belongs to one of just <strong>two families</strong>:</p>
+  <ol>
+    <li><strong>Algebraic / public-key locks (<code>secp256k1</code>):</strong> ECDSA and BIP-340 Schnorr. They work because elliptic-curve point addition has rich mathematical structure — the exact structure that lets Alice verify Bob's signature without knowing his secret, and lets Taproot add signatures together.</li>
+    <li><strong>Symmetric / hash blenders:</strong> <code>SHA-256</code>, <code>SHA-256d</code>, <code>RIPEMD-160</code> (<code>HASH160</code>), and <code>HMAC-SHA256</code>. They have <em>no</em> hidden algebraic shortcut — just 64 rounds of bit rotations, additions, and XORs scrambling inputs into unrecognizable soup.</li>
+  </ol>
+  <p>Here is the entire punchline of chapters 9 through 11 in one sentence: <strong>quantum computers are terrible at un-blending soup, and terrifyingly good at exploiting hidden algebraic periodicity.</strong></p>
+  <p>Click through every cryptographic primitive in Bitcoin below to see where it lives, how strong it is classically, and what happens when a large fault-tolerant quantum computer arrives.</p>
+
+  <figure class="widget" data-widget="btc-crypto-map" aria-labelledby="w-cmap-title">
+    <p class="widget-title" id="w-cmap-title">Every cryptographic lock in Bitcoin — and its quantum fate</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: filter by <strong>✗ Broken by Shor (2)</strong> vs <strong>✓ Survives quantum (4)</strong>, and click each primitive to inspect its underlying math and what it means for your coins.</figcaption>
+  </figure>
+
+  <h2 id="ready-for-quantum">You've finished the classical half!</h2>
+  <p>Take a quick victory lap. You now understand Bitcoin at a deeper level than 99% of commentators arguing about quantum risk online:</p>
+  <ul>
+    <li>You know a quantum computer does <em>not</em> "decrypt the blockchain" (nothing on the Bitcoin blockchain is encrypted!) or "break SHA-256 mining overnight."</li>
+    <li>You know the real target is specifically <strong>recovering \(d\) from an exposed public key \(Q = d \cdot G\)</strong> on <code>secp256k1</code> — affecting old <code>P2PK</code> coins, reused addresses, Taproot outputs at rest, and unconfirmed transactions sitting in the mempool.</li>
+  </ul>
+  <p>Next up, we cross the bridge into the <span class="t-quantum">quantum</span> track. In chapter 9 we'll strip away the sci-fi hype about "trying all answers at once" and see what a quantum computer <em>actually</em> does — and why it breaks elliptic curves while barely denting SHA-256.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: what about BIP-32 HD wallets and extended public keys (<code>xpub</code>)? <span class="hint">non-hardened derivation caveat</span></summary>
+    <div class="body">
+      <p>Most modern wallets generate billions of addresses from one 12- or 24-word seed phrase using <strong>BIP-32</strong> (Hierarchical Deterministic wallets), powered by <code>HMAC-SHA512</code>. That hash function itself survives quantum computers fine.</p>
+      <p>However, BIP-32 has a clever trick called <strong>non-hardened child derivation</strong> that lets a watch-only server generate fresh receiving addresses from an extended public key (<code>xpub</code>) by adding a tweaked scalar to the parent curve point: \(Q_i = Q_{\text{parent}} + t_i \cdot G\). Even classically, if someone knows your <code>xpub</code> <em>and</em> leaks a single child private key, they can subtract \(t_i\) to recover the parent private key! And in a quantum world, if an attacker has your <code>xpub</code> (which contains \(Q_{\text{parent}}\)), Shor's algorithm on that single parent public key would unlock <em>every</em> non-hardened child address beneath it — another reason to keep your <code>xpub</code> private.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Bitcoin's cryptography splits cleanly into two families: <strong>elliptic-curve signatures</strong> (ECDSA &amp; Schnorr on <code>secp256k1</code>) and <strong>hash-based primitives</strong> (<code>SHA-256d</code>, <code>HASH160</code>, <code>HMAC-SHA256</code>).</li>
+      <li>Shor's quantum algorithm threatens the two elliptic-curve signature locks when a public key is exposed, while Proof of Work, Merkle trees, <code>HASH160</code> shields, and HMAC derivation survive.</li>
+      <li>You now have the full classical foundation needed to understand how quantum algorithms (Shor &amp; Grover) and post-quantum signatures actually work.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="8" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Which parts of Bitcoin are actually broken by Shor's quantum algorithm?</p>
+      <ol class="opts">
+        <li><code>SHA-256d</code> Proof of Work and Merkle trees, letting attackers rewrite past blocks instantly</li>
+        <li><code>HASH160</code> address hashes and <code>HMAC-SHA256</code> seed phrases</li>
+        <li>The elliptic-curve discrete log behind <strong>ECDSA and BIP-340 Schnorr</strong> signatures (whenever a public key is exposed)</li>
+        <li>Base58Check and Bech32m address checksums</li>
+      </ol>
+      <p class="explain">Shor's algorithm exploits the algebraic group structure of elliptic curves (and RSA), breaking ECDSA and Schnorr on <code>secp256k1</code>. It does not break hash functions like SHA-256 or HASH160.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Why do unspent, never-reused <code>P2WPKH</code> (<code>bc1q…</code>) coins stay protected at rest even against a quantum computer running Shor's algorithm?</p>
+      <ol class="opts">
+        <li>Because only <code>HASH160(pubkey)</code> sits on chain, and Shor's algorithm cannot invert hash functions to find the public key</li>
+        <li>Because SegWit v0 already uses post-quantum lattice signatures</li>
+        <li>Because miners encrypt all <code>bc1q…</code> outputs with AES-256</li>
+        <li>Because <code>bc1q…</code> outputs cannot be spent once confirmed</li>
+      </ol>
+      <p class="explain">Without the raw public key \(Q\), Shor's algorithm has no curve point to attack. Inverting <code>HASH160</code> requires Grover's algorithm (~2⁸⁰ sequential hashes), which remains completely out of reach.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

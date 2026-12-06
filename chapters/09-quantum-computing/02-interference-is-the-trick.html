@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interference is the whole trick · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Debunking the 'parallel universes' myth: how constructive and destructive amplitude interference power every quantum algorithm.">
+  <meta property="og:title" content="Interference is the whole trick · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Debunking the 'parallel universes' myth: how constructive and destructive amplitude interference power every quantum algorithm.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="9" data-lesson="2">
+<main>
+  <h1>Interference is the whole trick</h1>
+  <p class="lede">If someone tells you a quantum computer "tries every key at once in parallel," gently smile and walk away.
+    Trying everything at once is useless if you can only read one random answer.</p>
+
+  <h2 id="parallel-myth">Why "try every answer in parallel" doesn't work</h2>
+  <p>Suppose you put 256 qubits into an equal superposition of all \(2^{256}\) possible Bitcoin private keys, and run a
+    quantum circuit that checks which one matches Satoshi's public key. Every amplitude is tiny: \(1/2^{128}\). Now you
+    measure the register to read the answer.</p>
+  <p>What do you get? <strong>One uniformly random garbage key</strong> — the exact same result you would get by
+    flipping 256 classical coins! Measuring a superposition does <em>not</em> let you peek at all \(2^{256}\) branches;
+    it picks one outcome according to \(|\text{amplitude}|^2\) and wipes out the rest.</p>
+  <p>So how can a quantum computer <em>ever</em> beat a classical one? By making the amplitudes of the
+    <strong>wrong</strong> answers arrive with opposite signs and cancel to zero (<dfn>destructive interference</dfn>),
+    while the amplitudes of the <strong>right</strong> answers arrive in step and pile up
+    (<dfn>constructive interference</dfn>).</p>
+
+  <h2 id="two-coin-flips">Two quantum coin flips equal 100% heads</h2>
+  <p>Watch how weird — and mathematically clean — interference is with just <em>one</em> qubit. Take an ordinary fair
+    coin: flip it once (50/50), flip it a second time (still 50/50). Classical probabilities are always positive, so two
+    paths to the same outcome can only ever <em>add</em>.</p>
+  <p>Now do the quantum version with two Hadamard gates \(H\) in a row, starting from \(|0\rangle\):</p>
+  <ol>
+    <li>First \(H\) splits \(|0\rangle\) into two paths: \(+\tfrac{1}{\sqrt{2}}|0\rangle + \tfrac{1}{\sqrt{2}}|1\rangle\).</li>
+    <li>Second \(H\) splits <em>each</em> path again:
+      <ul>
+        <li>Path via \(|0\rangle\) sends \(+\tfrac{1}{2}\) to \(|0\rangle\) and \(+\tfrac{1}{2}\) to \(|1\rangle\).</li>
+        <li>Path via \(|1\rangle\) sends \(+\tfrac{1}{2}\) to \(|0\rangle\) and <strong>\(-\tfrac{1}{2}\)</strong> to \(|1\rangle\).</li>
+      </ul>
+    </li>
+    <li>Add the amplitudes at each exit:
+      <ul>
+        <li>At \(|0\rangle\): \(\tfrac{1}{2} + \tfrac{1}{2} = 1 \implies P(0) = 1^2 = \mathbf{100\%}\).</li>
+        <li>At \(|1\rangle\): \(\tfrac{1}{2} - \tfrac{1}{2} = 0 \implies P(1) = 0^2 = \mathbf{0\%}\).</li>
+      </ul>
+    </li>
+  </ol>
+  <p>Two "randomising" gates in a row produced a <em>completely deterministic</em> outcome! Now slip a phase shifter
+    \(P(\varphi)\) onto the lower arm between the two Hadamards — a classic <dfn>Mach–Zehnder interferometer</dfn>.
+    When \(\varphi = \pi\) (which is just a Pauli-\(Z\) gate, multiplying the lower arm by \(-1\)), the signs swap:
+    \(|0\rangle\) cancels out completely and \(|1\rangle\) hits 100%. In gate algebra, \(H \cdot Z \cdot H = X\).</p>
+  <p>Slide the phase \(\varphi\) below and watch the detector probabilities swing smoothly between 0% and 100%:</p>
+
+  <figure class="widget" data-widget="mach-zehnder" aria-labelledby="w-mz-title">
+    <p class="widget-title" id="w-mz-title">Mach–Zehnder interferometer: dial the phase, steer the interference</p>
+    <div class="widget-host"></div>
+    <figcaption>Simulated directly by <code>interference(phi)</code> in <code>quantum.js</code>. Notice how classical
+      randomness would stay glued to the grey 50% dotted line, while quantum amplitudes sweep all the way from 0% to
+      100% along \(\cos^2(\varphi/2)\) and \(\sin^2(\varphi/2)\).</figcaption>
+  </figure>
+
+  <p>Zoom out for a second, because you just saw the core engine of every quantum algorithm in history — including
+    Shor's and Grover's. Every single one follows the same three-act recipe:</p>
+  <ol>
+    <li><strong>Spread out</strong> amplitudes with Hadamards (splitter 1).</li>
+    <li><strong>Stamp phases</strong> onto the branches using the problem's math (phase shifter).</li>
+    <li><strong>Recombine</strong> with an interference transform like Hadamards or the Quantum Fourier Transform
+      (splitter 2), so wrong answers cancel and the secret answer spikes to near 100%.</li>
+  </ol>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: the 2×2 matrix proof of \(P(0) = \cos^2(\varphi/2)\) <span class="hint">3 lines of algebra</span></summary>
+    <div class="body">
+      <p>Multiply the three matrices right-to-left on \(|0\rangle = \binom{1}{0}\):</p>
+      \[
+        H P(\varphi) H |0\rangle
+        = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}
+          \begin{pmatrix}1 & 0\\ 0 & e^{i\varphi}\end{pmatrix}
+          \frac{1}{\sqrt{2}}\begin{pmatrix}1\\ 1\end{pmatrix}
+        = \frac{1}{2}\begin{pmatrix}1 + e^{i\varphi}\\ 1 - e^{i\varphi}\end{pmatrix}.
+      \]
+      <p>Factor out the harmless global phase \(e^{i\varphi/2}\) and apply Euler's identities
+        \(\cos x = \frac{e^{ix} + e^{-ix}}{2}\) and \(\sin x = \frac{e^{ix} - e^{-ix}}{2i}\):</p>
+      \[
+        \frac{1 + e^{i\varphi}}{2} = e^{i\varphi/2}\cos(\tfrac{\varphi}{2}), \qquad
+        \frac{1 - e^{i\varphi}}{2} = -i\,e^{i\varphi/2}\sin(\tfrac{\varphi}{2}).
+      \]
+      <p>Square the magnitudes to get the Born-rule probabilities: \(P(0) = \cos^2(\varphi/2)\) and
+        \(P(1) = \sin^2(\varphi/2)\). Notice why no classical Markov chain (a stochastic matrix with non-negative
+        entries) can mimic this: once a classical distribution becomes \((0.5, 0.5)\), two non-negative numbers
+        can never cancel to zero unless you actively overwrite memory.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Superposition alone does not give a speedup — measuring an unguided superposition just returns one random guess.</li>
+      <li>Quantum advantage comes from <strong>interference</strong>: arranging phases so wrong paths cancel destructively and right paths reinforce constructively.</li>
+      <li>The Mach–Zehnder circuit \(H \cdot P(\varphi) \cdot H\) turns an invisible phase shift \(\varphi\) into a measurable probability \(\cos^2(\varphi/2)\), the prototype for every quantum algorithm.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="9" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Why can't a quantum computer break any cipher simply by putting all \(2^{256}\) keys into superposition, checking them all at once, and measuring?</p>
+      <ol class="opts">
+        <li>Because quantum computers cannot build superpositions larger than 256 states.</li>
+        <li>Because gates cannot run on superpositions.</li>
+        <li>Because measurement returns only a single sample with probability \(|\text{amplitude}|^2\); without interference to amplify the right key, you just measure random noise.</li>
+        <li>Because the laws of physics forbid checking cryptographic keys inside a qubit register.</li>
+      </ol>
+      <p class="explain">Creating a uniform superposition of \(2^{256}\) keys takes just 256 Hadamards, and you can evaluate a reversible verifier on it — yet without an interference step that cancels the \(2^{256} - 1\) wrong amplitudes, measurement just spits out a random guess.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>In the interferometer circuit \(H \cdot P(\varphi) \cdot H\) starting from \(|0\rangle\), what happens when you set \(\varphi = \pi\) (a Pauli-\(Z\) gate on the lower arm)?</p>
+      <ol class="opts">
+        <li>The qubit exits 50% at \(|0\rangle\) and 50% at \(|1\rangle\).</li>
+        <li>The two paths to \(|0\rangle\) cancel completely, so the qubit exits at \(|1\rangle\) with 100% probability.</li>
+        <li>The qubit stays at \(|0\rangle\) with 100% probability because \(Z\) only changes phase.</li>
+        <li>Both detectors go dark (0% probability everywhere).</li>
+      </ol>
+      <p class="explain">At \(\varphi = \pi\), \(e^{i\pi} = -1\). The two paths to \(|0\rangle\) contribute \(+\tfrac{1}{2}\) and \(-\tfrac{1}{2}\) (sum \(0\)), while the two paths to \(|1\rangle\) both contribute \(+\tfrac{1}{2}\) (sum \(1\)). So \(P(1) = \sin^2(\pi/2) = 100\%\), proving \(H \cdot Z \cdot H = X\).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

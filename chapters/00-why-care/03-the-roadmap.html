@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your roadmap from clocks to post-quantum · Chapter 0: Why care? · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How the 15 chapters fit together, why we teach Bitcoin's classical cryptography before quantum computing, and how to pick your reading path.">
+  <meta property="og:title" content="Your roadmap from clocks to post-quantum · Chapter 0: Why care? · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How the 15 chapters fit together, why we teach Bitcoin's classical cryptography before quantum computing, and how to pick your reading path.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="0" data-lesson="3">
+<main>
+  <h1>Your roadmap from clocks to post-quantum</h1>
+  <p class="lede">Why we start with a 12-hour clock instead of Schrödinger's cat — and how to read this site at your own pace.</p>
+
+  <h2 id="order">Why Bitcoin comes before quantum</h2>
+  <p>Most explainers jump straight into qubits, superposition and scary wave diagrams, and then wave their hands at the end:
+    "…and therefore Bitcoin is in trouble!" That leaves you knowing neither what a qubit actually does nor what part of Bitcoin
+    it breaks.</p>
+  <p>We do it the other way round:</p>
+  <ol>
+    <li><strong><span class="t-classical">Classical cryptography &amp; Bitcoin</span> (Chapters 1–8):</strong>
+      we build everything from clock arithmetic up — hashes, hard problems, RSA, Diffie–Hellman, elliptic curves, digital
+      signatures, and how a real Bitcoin key becomes a real Bitcoin address.</li>
+    <li><strong><span class="t-quantum">Quantum computing &amp; attacks</span> (Chapters 9–11):</strong>
+      no mysticism, just vectors, interference and a real browser qubit simulator. Then Shor's algorithm lands on the exact
+      period-finding structure you already saw in chapters 1–7, and Grover lands on the hashes from chapter 2.</li>
+    <li><strong><span class="t-pq">Post-quantum &amp; saving Bitcoin</span> (Chapters 12–13):</strong>
+      how lattices and hash-based signatures dodge Shor, how big their keys and signatures are, and the live Bitcoin proposals
+      (BIP-360, BIP-361, SHRINCS) — including both sides of the contentious "should old vulnerable coins be frozen?" debate.</li>
+  </ol>
+
+  <p>Use the map below to see how the 15 chapters line up, pick a reading track, and jump straight into any published chapter:</p>
+
+  <figure class="widget" data-widget="journey-map" aria-labelledby="w-journey-title">
+    <p class="widget-title" id="w-journey-title">The 15-chapter journey map</p>
+    <div class="widget-host"></div>
+    <figcaption>Pick a reading track above to highlight the chapters on that path. Published chapters are clickable and show
+      your local lesson progress; dashed cards are coming soon.</figcaption>
+  </figure>
+
+  <h2 id="how-to-read">Three layers, zero hand-waving</h2>
+  <p>Every chapter is designed so you can stop whenever you have had enough:</p>
+  <ul>
+    <li><strong>Chapter TL;DR:</strong> three bullets plus "What this means for your BTC" on every chapter overview.</li>
+    <li><strong>Short lessons (5–10 minutes):</strong> plain language, high-school algebra, and interactive widgets running real math in your browser.</li>
+    <li><strong>🔬 Deep dives:</strong> optional collapsible boxes with proofs, edge cases, and real-world Bitcoin implementation details.</li>
+  </ul>
+  <p>Ready to start building Bitcoin's math from scratch? Next up is Chapter 1: arithmetic on a clock.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: how this site verifies its math <span class="hint">view source</span></summary>
+    <div class="body">
+      <p>Nothing in the widgets is faked or pre-baked. Every piece of cryptography on this site — modular arithmetic, SHA-256,
+        RIPEMD-160, RSA, secp256k1 elliptic curves, ECDSA, BIP-340 Schnorr, Bitcoin address encoding, Lamport/Winternitz
+        signatures, toy lattices, and a state-vector quantum simulator — is written from scratch in plain, readable ES modules
+        under <code>assets/js/lib/</code> with zero external runtime dependencies.</p>
+      <p>Before any change can deploy to the live site, an automated test suite verifies those modules against official test
+        vectors from NIST (FIPS 180-4), IETF RFCs (4231, 6979) and Bitcoin BIPs (86, 173, 340, 350). The code is educational —
+        never constant-time and never for real funds — so you can open DevTools, read every line, and check every equation yourself.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>The site builds Bitcoin's classical cryptography first (Chapters 1–8), then introduces quantum attacks (Chapters 9–11) so Shor and Grover land on concrete mechanisms, then finishes with post-quantum fixes (Chapters 12–13).</li>
+      <li>Colour coding is consistent across every page and widget: <span class="t-classical">blue = classical</span>, <span class="t-quantum">purple = quantum</span>, <span class="t-pq">green = post-quantum</span>, <span class="t-danger">red = broken</span>.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="0" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Why does this site teach Bitcoin's classical cryptography (Chapters 1–8) before quantum computing (Chapters 9–11)?</p>
+      <ol class="opts">
+        <li>Because quantum computing uses no mathematics from Chapters 1–8</li>
+        <li>So that Shor's and Grover's algorithms land on concrete Bitcoin mechanisms you already understand</li>
+        <li>Because classical cryptography is harder than quantum physics</li>
+        <li>Because post-quantum algorithms haven't been invented yet</li>
+      </ol>
+      <p class="explain">Once you've seen modular arithmetic, hashes, elliptic curves and signatures with your own hands, it is immediately obvious why Shor breaks signatures while Grover only dents hashes.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Where is your lesson and quiz progress stored on this site?</p>
+      <ol class="opts">
+        <li>In a cloud database tied to your email</li>
+        <li>In third-party analytics cookies</li>
+        <li>On the Bitcoin blockchain</li>
+        <li>Only in your own browser's localStorage — nothing leaves your device</li>
+      </ol>
+      <p class="explain">There is no backend, no account system, no trackers and no cookies. Progress lives strictly in localStorage in your own browser.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

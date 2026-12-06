@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P, NP, and BQP: what quantum actually speeds up · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Where quantum computing (BQP) sits among P, NP, and NP-complete — why factoring and discrete logs fall while SHA-256 and NP-complete problems resist.">
+  <meta property="og:title" content="P, NP, and BQP: what quantum actually speeds up · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Where quantum computing (BQP) sits among P, NP, and NP-complete — why factoring and discrete logs fall while SHA-256 and NP-complete problems resist.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="9" data-lesson="4">
+<main>
+  <h1>P, NP, and BQP: what quantum actually speeds up</h1>
+  <p class="lede">The single most important fact in quantum complexity theory is also the least sensational:
+    quantum computers are <em>not</em> believed to solve NP-complete problems fast.</p>
+
+  <h2 id="meet-bqp">Meet BQP: the quantum complexity class</h2>
+  <p>Back in chapter 3 we sorted computational problems into buckets: <span class="t-pq">P</span> (fast to solve
+    classically), <span class="t-classical">NP</span> (fast to <em>verify</em> a solution classically), and
+    <span class="t-danger">NP-complete</span> (the hardest problems in NP — crack one fast and you crack them all).</p>
+  <p>Now add one more bucket: <dfn class="t-quantum">BQP</dfn>, which stands for <strong>Bounded-error Quantum
+    Polynomial time</strong>. A problem is in BQP if a quantum circuit whose size grows polynomially with the input
+    length can solve it with probability at least \(2/3\) (repeat it a few dozen times and take the majority vote, and
+    your error drops below one in a billion).</p>
+  <p>What do we know for certain about where BQP lives?</p>
+  \[ \text{P} \;\subseteq\; \text{BQP} \;\subseteq\; \text{PSPACE}. \]
+  <ul>
+    <li><strong>P \(\subseteq\) BQP:</strong> anything an ordinary computer does fast, a quantum computer can simulate
+      fast too (using reversible gates).</li>
+    <li><strong>BQP \(\subseteq\) PSPACE:</strong> you can simulate any polynomial-size quantum circuit on a classical
+      machine using only polynomial <em>memory</em> (even if it takes exponential <em>time</em>) by summing amplitudes
+      one path at a time.</li>
+  </ul>
+
+  <h2 id="sweet-spot">The crucial surprise: BQP vs. NP-complete</h2>
+  <p>If you only read tech press releases, you might assume BQP swallows all of NP. Complexity theorists overwhelmingly
+    believe the opposite: <strong>BQP does not contain NP-complete</strong>, and conversely BQP probably pokes
+    <em>outside</em> NP too (simulating arbitrary quantum physics appears hard even to verify classically).</p>
+  <p>Instead, quantum exponential speedups require <strong>global algebraic structure</strong> — like a hidden repeating
+    pattern or symmetry that interference can lock onto all at once. When a problem has <em>no</em> such structure (like
+    inverting SHA-256 or searching an arbitrary 3-SAT instance), interference can only nudge the right amplitude up a
+    little bit per step, giving at most a <strong>quadratic</strong> (\(\sqrt{N}\)) speedup instead of an exponential one.</p>
+  <p>Explore the map below. Click each problem to see where it lives and what it means for Bitcoin:</p>
+
+  <figure class="widget" data-widget="p-np-bqp-map" aria-labelledby="w-map-title">
+    <p class="widget-title" id="w-map-title">Interactive map of P, NP, NP-complete, and BQP</p>
+    <div class="widget-host"></div>
+    <figcaption>Click any dot on the diagram or any problem button to compare classical vs. quantum runtime and
+      Bitcoin impact. Notice the razor-thin boundary between <strong>Discrete log</strong> (inside BQP) and
+      <strong>SHA-256 preimage</strong> (outside BQP).</figcaption>
+  </figure>
+
+  <h2 id="bitcoin-split">Why Bitcoin splits right down the middle</h2>
+  <p>Look at that map again — it explains the entire plot of this site in one glance:</p>
+  <ul>
+    <li><strong>Bitcoin's signatures (<code>secp256k1</code>):</strong> based on the elliptic-curve discrete logarithm,
+      which sits right inside the <span class="t-quantum">NP \(\cap\) BQP</span> bullseye. Shor's algorithm (chapter 10)
+      exploits its hidden group periodicity to solve it in polynomial time.</li>
+    <li><strong>Bitcoin's hashing and mining (<code>SHA-256</code>):</strong> designed to look like structureless
+      noise. No known quantum algorithm beats Grover's \(\sqrt{N}\) speedup (chapter 11), which leaves 256-bit hashes
+      comfortably out of reach.</li>
+    <li><strong>Post-quantum cryptography (chapter 12):</strong> purposefully picks math problems — like noisy
+      high-dimensional lattices or pure hash trees — that appear to sit safely <em>outside</em> BQP.</li>
+  </ul>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: the BBBV theorem — why black-box search cannot beat \(\sqrt{N}\) <span class="hint">1997 lower bound</span></summary>
+    <div class="body">
+      <p>How can researchers be so confident that quantum computers won't suddenly solve 3-SAT or invert SHA-256 in
+        polynomial time? We don't have an unconditional proof (that would immediately prove \(\text{P} \neq \text{NP}\)
+        and win a million-dollar Millennium Prize!), yet we <em>do</em> have a rock-solid black-box proof.</p>
+      <p>In 1997, Charles Bennett, Ethan Bernstein, Gilles Brassard, and Umesh Vazirani (<strong>BBBV</strong>) proved
+        that if you are searching \(N\) unstructured items using an oracle that only says "yes/no" when queried,
+        <em>any</em> quantum algorithm needs at least \(\Omega(\sqrt{N})\) queries. Grover's algorithm (chapter 11)
+        already matches that bound up to a constant factor — it is provably optimal for unstructured search.</p>
+      <p>What does that mean? To get an exponential quantum speedup over brute force, you <em>cannot</em> treat the
+        problem as a black box; you must pry open its internal algebraic structure and turn it into constructive
+        interference. Shor found a way to do that for Abelian groups (factoring and discrete logs). For NP-complete
+        problems and cryptographic hashes like SHA-256, three decades of intense effort have found no comparable
+        algebraic lever.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li><strong>BQP</strong> is the class of problems solvable in polynomial time on a quantum computer; we know \(\text{P} \subseteq \text{BQP} \subseteq \text{PSPACE}\).</li>
+      <li>BQP is <em>not</em> believed to contain NP-complete problems (like 3-SAT or TSP) or break unstructured hash functions like SHA-256.</li>
+      <li>Quantum computers get exponential speedups only where hidden mathematical structure lets amplitudes interfere — which is exactly what puts RSA and Bitcoin's elliptic-curve signatures in the crosshairs next chapter.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="9" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Which statement best reflects the scientific consensus on how BQP relates to NP-complete problems like 3-SAT?</p>
+      <ol class="opts">
+        <li>Quantum computers solve all NP-complete problems in polynomial time by checking every branch at once.</li>
+        <li>BQP is believed to overlap NP (capturing structured problems like factoring and discrete log) without containing NP-complete.</li>
+        <li>BQP is a tiny subset of P, so quantum computers can never beat classical ones.</li>
+        <li>NP-complete problems are proven to be easier than integer factoring.</li>
+      </ol>
+      <p class="explain">Factoring and discrete logs live in \(\text{NP} \cap \text{BQP}\) thanks to their periodic group structure, whereas NP-complete problems are widely believed to lie outside BQP (backed by the BBBV \(\Omega(\sqrt{N})\) oracle lower bound).</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Why is Bitcoin's elliptic-curve cryptography threatened by quantum computers while its SHA-256 hashing is largely safe?</p>
+      <ol class="opts">
+        <li>Because SHA-256 uses 2048-bit numbers while elliptic curves use 256-bit numbers.</li>
+        <li>Because quantum computers cannot run bitwise XOR operations.</li>
+        <li>Because SHA-256 is an NP-complete problem and elliptic curves are in P.</li>
+        <li>Because elliptic curves have a hidden periodic group structure that Shor's algorithm exploits for an exponential speedup, whereas SHA-256 behaves like unstructured search and only suffers Grover's square-root speedup.</li>
+      </ol>
+      <p class="explain">Structure is everything: elliptic-curve scalar multiplication hides a periodic pattern inside an Abelian group (exponential quantum attack), while SHA-256 scrambles bits with no usable periodicity (at best a \(\sqrt{N}\) speedup, leaving 256-bit preimages at \(\sim 2^{128}\) work).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

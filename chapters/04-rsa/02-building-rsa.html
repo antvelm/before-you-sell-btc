@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encrypt, sign, and why textbook RSA breaks · Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Encrypting, decrypting, signing, and verifying with RSA — plus a live malleability attack showing why real RSA requires OAEP and PSS padding.">
+  <meta property="og:title" content="Encrypt, sign, and why textbook RSA breaks · Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Encrypting, decrypting, signing, and verifying with RSA — plus a live malleability attack showing why real RSA requires OAEP and PSS padding.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="4" data-lesson="2">
+<main>
+  <h1>Encrypt, sign, and why textbook RSA breaks</h1>
+  <p class="lede">Raise a message to \(e\) to lock it; raise it to \(d\) to sign it. Simple, gorgeous — and catastrophically broken if you skip the padding.</p>
+
+  <h2 id="encrypt-decrypt">Locking and unlocking: one exponent each</h2>
+  <p>Grab our textbook key from Lesson 1: public key \((n = 3233, e = 17)\) and private key \(d = 2753\). Suppose Bob wants to send Alice the secret number \(m = 65\) (ASCII for <code>'A'</code>):</p>
+  <ul>
+    <li><strong>Bob encrypts with Alice's public key:</strong>
+      \[ c = m^e \bmod n = 65^{17} \bmod 3233 = 2790. \]
+      Bob sends <code>2790</code> across the open internet.</li>
+    <li><strong>Alice decrypts with her private key:</strong>
+      \[ m = c^d \bmod n = 2790^{2753} \bmod 3233 = 65. \]
+      Square-and-multiply (Chapter 1) computes \(2790^{2753} \bmod 3233\) in just a dozen steps — and right back pops <code>65</code>.</li>
+  </ul>
+
+  <h2 id="signatures">Flip the exponents: digital signatures</h2>
+  <p>Now notice something wonderful. Because \((m^d)^e \equiv (m^e)^d \equiv m \pmod n\), Alice can run the machine <em>in reverse</em>:</p>
+  <ul>
+    <li><strong>Alice signs \(m = 65\) with her private key \(d\):</strong>
+      \[ s = m^d \bmod n = 65^{2753} \bmod 3233 = 588. \]</li>
+    <li><strong>Anyone in the world verifies using Alice's public key \(e\):</strong>
+      \[ s^e \bmod n = 588^{17} \bmod 3233 = 65 \stackrel{?}{=} m. \]</li>
+  </ul>
+  <p>Nobody except Alice holds \(d\), so nobody else could have produced the magic number <code>588</code> whose 17th power lands on <code>65</code>. Change even one bit of the message (say, from 65 to 66), and \(588^{17} \bmod 3233\) still outputs 65 — instant rejection! (In real life — including Bitcoin — you never sign a whole file or transaction directly; you hash it with SHA-256 first, then sign the 256-bit hash.)</p>
+
+  <h2 id="malleability">Plot twist: why "textbook RSA" gets hacked immediately</h2>
+  <p>If you deploy raw \(c = m^e \bmod n\) in production, a competent attacker will rob you before lunch. Here are two glaring holes in naked textbook RSA:</p>
+  <ol>
+    <li><strong>It is deterministic.</strong> Encrypting <code>"BUY"</code> twice produces the exact same ciphertext both times. An eavesdropper can simply encrypt <code>"BUY"</code> and <code>"SELL"</code> with your public key and match ciphertexts!</li>
+    <li><strong>It is multiplicatively malleable.</strong> Watch the algebra when you multiply two ciphertexts together:
+      \[ E(m_1) \cdot E(m_2) \equiv m_1^e \cdot m_2^e = (m_1 \cdot m_2)^e \equiv E(m_1 \cdot m_2) \pmod n. \]
+      Suppose a customer sends an encrypted payment of <code>$100</code>: with our key, \(E(100) = 1773\). Eve doesn't know \(d\) — she doesn't even need to know the payment was $100! She simply encrypts <code>2</code> with the bank's public key (\(E(2) = 1752\)) and multiplies the ciphertexts:
+      \[ 1773 \times 1752 \bmod 3233 = 2616. \]
+      When the bank decrypts <code>2616</code>, out pops <strong><code>$200</code></strong>! Eve just doubled a payment in transit without ever decrypting it.</li>
+  </ol>
+
+  <p>Try all three modes below — encrypt/decrypt, sign/verify (with a message-tamper button), and run the live malleability heist yourself:</p>
+
+  <figure class="widget" data-widget="rsa-encrypt-sign" aria-labelledby="w-rsaes-title">
+    <p class="widget-title" id="w-rsaes-title">Textbook RSA: encrypt, sign, and malleability demo</p>
+    <div class="widget-host"></div>
+    <figcaption>Switch between the three tabs to test real <code>rsaEncrypt</code>, <code>rsaDecrypt</code>, <code>rsaSign</code>, and <code>rsaVerify</code>. On tab 3, watch how multiplying two ciphertexts multiplies the hidden plaintexts underneath.</figcaption>
+  </figure>
+
+  <aside class="callout note">
+    <p><span class="label">How real RSA fixes this:</span> never feed a bare message \(m\) into \(m^e \bmod n\)! Standard RSA (RFC 8017) wraps every encryption in randomized <strong>OAEP</strong> padding (Optimal Asymmetric Encryption Padding) and every signature in <strong>PSS</strong> padding (Probabilistic Signature Scheme). Both mix the message with fresh randomness and SHA-256 hashes before raising to any power, completely shattering the multiplicative algebra.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why almost everyone picks \(e = 65537\), and the cube-root attack on \(e = 3\) <span class="hint">RFC 8017 &amp; padding</span></summary>
+    <div class="body">
+      <p>Ever wondered why TLS certificates and SSH keys almost always have public exponent <code>e = 65537</code>? Look at 65,537 in binary:</p>
+      \[ 65537 = 2^{16} + 1 = \texttt{10000000000000001}_2. \]
+      <p>Using square-and-multiply from Chapter 1, computing \(m^{65537} \bmod n\) requires <strong>16 squarings and just 1 multiplication</strong> — 17 operations total! That makes encrypting and verifying signatures blazingly fast.</p>
+      <p>Why not go even smaller and pick \(e = 3\)? Without padding, \(e = 3\) invites a hilarious disaster: if your message \(m\) is small enough that \(m^3 &lt; n\), then \(m^3 \bmod n\) <em>never wraps around the clock at all!</em> An attacker doesn't need \(d\) or factoring — they just take an ordinary high-school cube root \(\sqrt[3]{c}\) and read your secret straight off the calculator. Proper OAEP padding stretches every message to the full width of \(n\) with hash-mixed randomness, defeating small-message attacks, determinism, and malleability all at once.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>RSA encryption raises \(m\) to the public exponent \(e\) (decrypted with \(d\)); RSA signing raises \(m\) (in practice, its hash) to the private exponent \(d\) (verified with \(e\)).</li>
+      <li>Naked "textbook RSA" is deterministic and multiplicatively malleable: \(E(m_1)\cdot E(m_2) \equiv E(m_1 m_2) \pmod n\).</li>
+      <li>Real-world RSA relies on randomized padding schemes (OAEP for encryption, PSS for signatures) so attackers cannot manipulate ciphertexts or guess repeated messages.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="4" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="3">
+      <p>When Alice signs a message \(m\) using RSA, which exponent does she use to create the signature, and which exponent does Bob use to verify it?</p>
+      <ol class="opts">
+        <li>Alice uses her public \(e\); Bob uses his private \(d\).</li>
+        <li>Alice uses Bob's public \(e\); Bob uses his private \(d\).</li>
+        <li>Both Alice and Bob use Alice's private \(d\).</li>
+        <li>Alice uses her private \(d\); Bob (and anyone else) uses Alice's public \(e\).</li>
+      </ol>
+      <p class="explain">Signing proves only Alice could have created \(s = m^d \bmod n\) (using her secret \(d\)). Anyone with her public key \((n, e)\) can verify it by checking whether \(s^e \bmod n = m\).</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>Eve intercepts an unpadded textbook-RSA ciphertext \(c = E(m)\). Using only the public key \((n, e)\), how can she turn it into a valid encryption of \(3m \bmod n\)?</p>
+      <ol class="opts">
+        <li>Add 3 directly to the ciphertext: \(c + 3 \bmod n\).</li>
+        <li>Compute \(E(3) = 3^e \bmod n\) and multiply: \(c \cdot E(3) \bmod n\).</li>
+        <li>Multiply the ciphertext directly by 3: \(3c \bmod n\).</li>
+        <li>She cannot — modifying a textbook-RSA ciphertext always produces unpredictable noise.</li>
+      </ol>
+      <p class="explain">Because \((m^e)(3^e) = (3m)^e \pmod n\), multiplying the ciphertext by \(E(3)\) produces the exact encryption of \(3m \bmod n\). That malleability is why real RSA always uses OAEP padding.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

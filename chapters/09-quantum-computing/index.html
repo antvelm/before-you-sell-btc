@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Quantum computing without the mysticism: complex amplitudes, wave interference, entanglement, circuits, and what BQP actually speeds up.">
+  <meta property="og:title" content="Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Quantum computing without the mysticism: complex amplitudes, wave interference, entanglement, circuits, and what BQP actually speeds up.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="9">
+<main>
+  <p class="kicker">Chapter 9 · <span class="tag quantum">quantum</span></p>
+  <h1>Quantum computing for skeptics &amp; P vs BQP</h1>
+  <p class="lede">Forget parallel universes and Schrödinger's poor cat. A quantum computer is a linear-algebra machine whose
+    whole superpower is letting wrong answers cancel each other out.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>A qubit is a vector of two complex numbers</strong>, not a magic coin that is "both 0 and 1 at once".
+        The squares of those numbers give probabilities, and their signs (phases) let paths add or cancel.</li>
+      <li><strong>Interference is the entire trick.</strong> Quantum computers do <em>not</em> try every password in
+        parallel and hand you the winner. They choreograph amplitudes so wrong answers cancel out before you measure.</li>
+      <li><strong>Quantum computers do not magically solve all hard math.</strong> Their complexity class,
+        <span class="t-quantum">BQP</span>, crushes hidden-period problems like factoring and discrete logs,
+        yet is <em>not</em> believed to contain NP-complete problems or break hash functions like SHA-256.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> quantum computing is neither magic fairy dust nor an
+      apocalypse button. It is a scalpel aimed at very specific mathematical structure. Bitcoin's elliptic-curve
+      signatures have that structure (next chapter); SHA-256 mining and address hashing do not.</p>
+  </section>
+
+  <p>We break the subject into four short lessons of 5 to 10 minutes each. Every widget runs a real quantum state-vector
+    simulator right in your browser — no hand-waving, no "quantum mysticism", just complex numbers you can poke with
+    your own hands.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

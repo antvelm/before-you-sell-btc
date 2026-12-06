@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Shor's algorithm turns factoring and elliptic-curve discrete logarithms into period finding — simulated live in your browser on 15, 21, and a toy Bitcoin curve.">
+  <meta property="og:title" content="Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Shor's algorithm turns factoring and elliptic-curve discrete logarithms into period finding — simulated live in your browser on 15, 21, and a toy Bitcoin curve.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="10">
+<main>
+  <p class="kicker">Chapter 10 · <span class="tag quantum">quantum</span></p>
+  <h1>Shor's algorithm</h1>
+  <p class="lede">The algorithm that made cryptographers lose sleep in 1994 — and the exact reason Bitcoin developers are
+    designing post-quantum upgrades today. Here is how it actually works, step by step, running live on your screen.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>Most of Shor's algorithm is classical clock math.</strong> Finding the repeating cycle (period \(r\)) of
+        \(a^x \bmod N\) immediately splits \(N\) into prime factors using Euclid's 2300-year-old \(\gcd\).</li>
+      <li><strong>The Quantum Fourier Transform (QFT) acts like a frequency prism.</strong> It turns an invisibly long
+        repeating cycle into sharp probability spikes at multiples of \(2^t / r\); continued fractions snap one spike
+        back to \(r\).</li>
+      <li><strong>Bitcoin's elliptic curve falls to the exact same trick in 2-D.</strong> On <code>secp256k1</code>, the
+        function \(f(u, v) = uG + vQ\) repeats along the secret private key \((d, -1)\). A 2-D QFT reads \(d\) straight
+        off — once hardware reaches ~1,200 logical qubits.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> any Bitcoin output whose raw public key is visible
+      on-chain (like old P2PK, Taproot key-path, or reused addresses) is mathematically breakable by Shor's algorithm
+      once a fault-tolerant quantum computer is built. Today's record is a 15-bit toy curve vs. Bitcoin's 256 bits —
+      so there is time to migrate, not time to ignore it.</p>
+  </section>
+
+  <p>Three short lessons take you from clock-math cycles to a live 15-qubit quantum simulation factoring 21 in your
+    browser, and straight into how the same interference engine cracks elliptic-curve keys.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

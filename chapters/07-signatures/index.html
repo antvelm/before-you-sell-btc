@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 7: Digital signatures: ECDSA &amp; Schnorr · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin proves you own your coins without revealing your secret key: ECDSA, the infamous nonce-reuse bug, and BIP-340 Schnorr signatures in Taproot.">
+  <meta property="og:title" content="Chapter 7: Digital signatures: ECDSA &amp; Schnorr · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin proves you own your coins without revealing your secret key: ECDSA, the infamous nonce-reuse bug, and BIP-340 Schnorr signatures in Taproot.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="7">
+<main>
+  <p class="kicker">Chapter 7 · <span class="tag classical">classical</span></p>
+  <h1>Digital signatures: ECDSA &amp; Schnorr</h1>
+  <p class="lede">On a public blockchain, there is no bank manager checking your passport. A 64-byte piece of algebra is the only thing stopping strangers from spending your coins.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>A digital signature proves you know the private key \(d\) without revealing \(d\).</strong>
+        Change one single bit of the transaction or the signature and the elliptic-curve equation fails instantly.</li>
+      <li><strong>Every signature needs a fresh one-time secret nonce \(k\).</strong>
+        Reuse \(k\) even once on two different messages (as Sony famously did on the PlayStation 3) and anyone can recover your private key with two lines of high-school algebra.</li>
+      <li><strong>Schnorr (Taproot, 2021) replaces ECDSA's clunky inverse with clean linear math.</strong>
+        Multiple signers can add their public keys and signatures together so a multisig looks like a single-user transaction on chain.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> ECDSA and Schnorr are the exact locks that a future quantum computer aims at.
+      Both rely on the same elliptic-curve discrete log problem on <code>secp256k1</code> — if Shor's algorithm finds \(d\) from your public key \(Q = d \cdot G\), an attacker can forge a valid signature for any transaction they like.</p>
+  </section>
+
+  <p>In chapter 6 you met elliptic curves and scalar multiplication \(Q = d \cdot G\). Here we turn that one-way trapdoor into actual Bitcoin signatures across three short lessons — with real <code>secp256k1</code> signing, a live PS3 key-theft attack, and Taproot Schnorr aggregation running right in your browser.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

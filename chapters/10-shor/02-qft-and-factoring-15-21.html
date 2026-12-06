@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The QFT, continued fractions, and factoring 15 &amp; 21 live · Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How the Quantum Fourier Transform and continued fractions extract the hidden period from a single measurement — run real Shor's algorithm live on 15 and 21.">
+  <meta property="og:title" content="The QFT, continued fractions, and factoring 15 &amp; 21 live · Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How the Quantum Fourier Transform and continued fractions extract the hidden period from a single measurement — run real Shor's algorithm live on 15 and 21.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="10" data-lesson="2">
+<main>
+  <h1>The QFT, continued fractions, and factoring 15 &amp; 21 live</h1>
+  <p class="lede">The QFT hands you one integer like <code>171</code> out of <code>1024</code>. That doesn't look like a
+    period — until a 400-year-old fraction trick snaps it straight onto <code>1/6</code>.</p>
+
+  <h2 id="how-qft-works">How the QFT hears the hidden frequency</h2>
+  <p>Imagine striking a piano chord and running a Fourier transform on the sound wave: the messy wiggle turns into a
+    few sharp spikes showing which notes were played. The <dfn>Quantum Fourier Transform (QFT)</dfn> does the exact same
+    thing, except on the <em>amplitudes</em> of a \(t\)-qubit register:</p>
+  \[ \operatorname{QFT}|x\rangle \;=\; \frac{1}{\sqrt{2^t}} \sum_{y=0}^{2^t - 1} e^{2\pi i \, x y / 2^t}\,|y\rangle. \]
+  <p>Right before the inverse QFT runs in Shor's algorithm, the work register has entangled itself with the periodic
+    values of \(a^x \bmod N\). That forces the counting register into an evenly spaced comb of states separated by
+    period \(r\): say \(|x_0\rangle + |x_0 + r\rangle + |x_0 + 2r\rangle + \dots\).</p>
+  <p>When the inverse QFT combines all those amplitudes at an output bin \(y\):</p>
+  <ul>
+    <li>If \(y \cdot r / 2^t\) is <strong>close to an integer \(s\)</strong>, every complex arrow \(e^{-2\pi i (x_0 + k r) y / 2^t}\)
+      points in nearly the <em>same direction</em> — massive <strong>constructive interference</strong>!</li>
+    <li>For every other \(y\), the arrows spin around the circle and point every which way, summing to nearly zero —
+      <strong>destructive interference</strong>!</li>
+  </ul>
+  <p>So when you measure the counting register once, you almost always read an integer \(y\) right next to
+    \(s \cdot \frac{2^t}{r}\) for some random integer \(s \in \{0, 1, \dots, r-1\}\).</p>
+
+  <h2 id="continued-fractions">Snapping a noisy fraction with continued fractions</h2>
+  <p>Divide your measured \(y\) by \(2^t\). You now hold a decimal approximation \(\phi = y / 2^t \approx s / r\),
+    where you know \(\phi\) and you know \(r < N\), yet you don't know \(s\) or \(r\).</p>
+  <p>Take a real example from \(N = 21, a = 2\) with \(t = 10\) counting qubits (\(2^{10} = 1024\)). Suppose the
+    quantum register measures \(y = 171\). Then:</p>
+  \[ \frac{171}{1024} \;=\; 0.166992\ldots \]
+  <p>How does a classical computer find the simple fraction hiding inside \(171 / 1024\)? With <dfn>continued
+    fractions</dfn> — which is literally Euclid's algorithm from chapter 1 wearing a fancy hat! Flip the fraction, pull
+    out the whole-number part, and repeat:</p>
+  \[
+    \frac{171}{1024} = \frac{1}{5 + \frac{169}{171}} = \frac{1}{5 + \frac{1}{1 + \frac{2}{169}}} = \frac{1}{5 + \frac{1}{1 + \frac{1}{84 + \frac{1}{2}}}}.
+  \]
+  <p>Chop off that tower after each floor to get the <dfn>convergents</dfn> — the best rational approximations with
+    small denominators:</p>
+  \[ \frac{0}{1},\quad \frac{1}{5} = 0.2,\quad \mathbf{\frac{1}{6} = 0.16667},\quad \frac{85}{509},\quad \frac{171}{1024}. \]
+  <p>Look at the denominators smaller than \(N = 21\): <code>1</code>, <code>5</code>, and <code>6</code>! Check them
+    classically: \(2^5 \bmod 21 = 11 \neq 1\), while \(2^6 \bmod 21 = 64 \bmod 21 = \mathbf{1}\). Period \(r = 6\)
+    found on the first try! (And if \(s\) and \(r\) shared a factor — say we measured \(y \approx 2/6 = 1/3\) and got
+    denominator 3 — checking small multiples \(3, 6, \dots\) or running one more shot fixes it instantly.)</p>
+
+  <h2 id="run-it-live">Factor 15 and 21 live on a real quantum simulator</h2>
+  <p>Everything below runs the genuine state-vector quantum simulator in <code>assets/js/lib/quantum.js</code> —
+    Hadamards, modular exponentiation permutation, full gate-level inverse QFT, Born-rule measurement, continued
+    fractions, and Euclid's \(\gcd\). Zero shortcuts, zero faking:</p>
+
+  <figure class="widget" data-widget="shor-factor-live" aria-labelledby="w-sl-title">
+    <p class="widget-title" id="w-sl-title">Live Shor's algorithm simulator: QFT → continued fractions → prime factors</p>
+    <div class="widget-host"></div>
+    <figcaption>Click <strong>Run live quantum simulation</strong> a few times! Watch how some runs hit a clean spike
+      on try 1, some hit \(y = 0\) or a reduced fraction and try again, and how the <strong>Continued-fraction snap
+      test</strong> at the bottom turns any \(y / 2^t\) into candidate periods \(r\).</figcaption>
+  </figure>
+
+  <aside class="callout note">
+    <p><span class="label">Why can't our browser factor RSA-2048?</span> Simulating \(n\) qubits on a classical laptop
+      takes \(2^n\) complex numbers. Factoring 21 needed 15 qubits (\(2^{15} = 32{,}768\) amplitudes, a few
+      milliseconds). Factoring RSA-2048 needs thousands of logical qubits — \(2^{4000}\) amplitudes classically, which
+      is hilariously impossible — yet only a polynomial number of quantum gates on real quantum hardware.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why \(2^t > N^2\) guarantees continued fractions find \(s / r\) <span class="hint">Legendre's theorem</span></summary>
+    <div class="body">
+      <p>How many counting qubits \(t\) does Shor need? Notice that in <code>shorPeriodFinding</code> we pick
+        \(t = 2\lceil\log_2 N\rceil\), so \(Q = 2^t > N^2\). Why twice the bit-length of \(N\)?</p>
+      <p>Because the nearest bin \(y\) to \(s \cdot Q / r\) is within \(\tfrac{1}{2}\) of the exact peak, which means</p>
+      \[ \left|\frac{y}{Q} - \frac{s}{r}\right| \;\le\; \frac{1}{2Q} \;<\; \frac{1}{2N^2} \;<\; \frac{1}{2r^2}. \]
+      <p>A classic 1798 theorem of Adrien-Marie Legendre states that if a rational fraction \(s/r\) approximates a real
+        number \(\phi\) within \(\frac{1}{2r^2}\), then \(s/r\) is <strong>guaranteed</strong> to appear as one of the
+        continued-fraction convergents of \(\phi\)!</p>
+      <p>And how fast is the QFT circuit itself? Look at <code>qft()</code> in <code>quantum.js</code>: on \(t\)
+        qubits it uses just \(t\) Hadamards, \(t(t-1)/2\) controlled-phase gates, and \(\lfloor t/2\rfloor\) swaps —
+        only \(O(t^2)\) gates total! Compare that to a classical FFT on \(2^t\) points, which takes \(O(t \cdot 2^t)\)
+        operations. (Of course, the QFT doesn't print out all \(2^t\) frequencies; it stores them in amplitudes so
+        measurement can sample a peak.)</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>The Quantum Fourier Transform uses \(O(t^2)\) gates to convert a period-\(r\) superposition into sharp probability spikes near \(s \cdot 2^t / r\).</li>
+      <li>Using \(2^t > N^2\) counting bins guarantees that the continued-fraction convergents of \(y / 2^t\) contain the reduced fraction \(s / r\).</li>
+      <li>Once classical post-processing verifies \(a^r \equiv 1 \pmod N\), Euclid's \(\gcd(a^{r/2} \pm 1, N)\) extracts the prime factors in milliseconds.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="10" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Why does Shor's algorithm need classical continued fractions after measuring the QFT output \(y\)?</p>
+      <ol class="opts">
+        <li>Because quantum computers cannot run Euclid's algorithm.</li>
+        <li>Because the measurement gives an approximation \(y / 2^t \approx s / r\) (often when \(r\) doesn't evenly divide \(2^t\)), and continued fractions recover the small-denominator fraction \(s / r\).</li>
+        <li>Because continued fractions encrypt the factors before outputting them.</li>
+        <li>Because the QFT outputs the prime factors \(p\) and \(q\) directly in binary.</li>
+      </ol>
+      <p class="explain">When \(r\) does not divide \(2^t\) (like \(r = 6\) and \(2^{10} = 1024\)), the QFT peaks near \(s \cdot 2^t / r\) (such as \(171 / 1024 \approx 0.16699\)). Continued fractions snap that decimal cleanly onto \(1/6\), handing us the candidate period \(r = 6\).</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>How many quantum gates does the QFT on \(t\) qubits take (ignoring swaps)?</p>
+      <ol class="opts">
+        <li>\(O(t^2)\) gates — quadratic in the number of qubits</li>
+        <li>\(O(2^t)\) gates — exponential in the number of qubits</li>
+        <li>Exactly \(t\) gates — one Hadamard per qubit</li>
+        <li>\(O(N)\) gates — linear in the number being factored</li>
+      </ol>
+      <p class="explain">Each of the \(t\) qubits gets 1 Hadamard and controlled-phase rotations from the remaining qubits, totaling \(t + t(t-1)/2 = O(t^2)\) gates — exponentially fewer operations than a classical \(2^t\)-point FFT.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

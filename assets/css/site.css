@@ -285,6 +285,8 @@ th { font-weight: 650; }
   figure.widget { padding: 0.8rem; margin-inline: -0.25rem; }
   .chapter-nav { flex-direction: column; }
   .chapter-nav a { max-width: 100%; }
+  table { font-size: 0.86rem; }
+  th, td { padding: 0.35rem 0.4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

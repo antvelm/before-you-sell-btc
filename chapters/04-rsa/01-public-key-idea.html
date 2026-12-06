@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Padlocks in the mail: the public-key revolution · Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How public-key cryptography solves key distribution with trapdoor one-way functions, and how RSA builds a key pair out of two secret primes p and q.">
+  <meta property="og:title" content="Padlocks in the mail: the public-key revolution · Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How public-key cryptography solves key distribution with trapdoor one-way functions, and how RSA builds a key pair out of two secret primes p and q.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="4" data-lesson="1">
+<main>
+  <h1>Padlocks in the mail: the public-key revolution</h1>
+  <p class="lede">How do two strangers who have never met exchange a secret over a wiretap? You mail an unlocked padlock — and keep the brass key in your pocket.</p>
+
+  <h2 id="padlock">The key-distribution dilemma</h2>
+  <p>Classical ciphers (from Julius Caesar right up to modern AES) are <strong>symmetric</strong>: the exact same secret key locks the box and unlocks it. That works fine once you and your bank share a secret — but how do you share that secret the <em>first</em> time over an internet full of eavesdroppers?</p>
+  <p>In 1976, Whitfield Diffie and Martin Hellman sketched an outrageous alternative: split the key into two different pieces. Think of a physical padlock:</p>
+  <ul>
+    <li>The <strong>public key</strong> is an <em>unlocked padlock</em> with your name stamped on it. You can hand out a million copies. Anyone can drop a message in a box and snap your padlock shut.</li>
+    <li>The <strong>private key</strong> is the <em>brass key</em> that stays in your pocket. Once the padlock clicks shut, not even the person who locked it can open it again — only you can.</li>
+  </ul>
+  <p>In math terms, you need a <dfn>trapdoor one-way function</dfn>: easy to compute forward (like Chapter 2's hashes), brutally hard to reverse — <em>unless</em> you know a secret shortcut (the trapdoor) that turns the hard direction into a breeze.</p>
+
+  <h2 id="rsa-recipe">How RSA builds a trapdoor out of two primes</h2>
+  <p>One year later, Ron Rivest, Adi Shamir, and Leonard Adleman published <strong>RSA</strong> — using nothing more exotic than the clock arithmetic you already learned in Chapter 1! Let's build the classic textbook key with real numbers first:</p>
+  <ol>
+    <li><strong>Pick two secret primes:</strong> say \(p = 61\) and \(q = 53\).</li>
+    <li><strong>Multiply them to get the public clock size \(n\):</strong>
+      \[ n = p \cdot q = 61 \times 53 = 3233. \]
+      Anyone can know \(n = 3233\). (At real scale, \(p\) and \(q\) are each 1024-bit primes, so \(n\) has 2048 bits — about 617 decimal digits.)</li>
+    <li><strong>Compute the secret "exponent clock" \(\varphi(n)\):</strong> Euler's totient counts how many numbers below \(n\) share no factor with \(n\). For a product of two primes, it is simply
+      \[ \varphi(n) = (p - 1)(q - 1) = 60 \times 52 = 3120. \]
+      This is the trapdoor! If you know \(p\) and \(q\), \(\varphi(n)\) takes one subtraction and one multiplication. If you only know \(n\), finding \(\varphi(n)\) is just as hard as factoring \(n\).</li>
+    <li><strong>Pick a public exponent \(e\) coprime to \(\varphi(n)\):</strong> choose \(e = 17\). Euclid's algorithm checks \(\gcd(17, 3120) = 1\). (In production, almost everyone picks \(e = 65537\).)</li>
+    <li><strong>Compute the private exponent \(d\) as the modular inverse of \(e\) mod \(\varphi(n)\):</strong> using Extended Euclid from Chapter 1,
+      \[ d = 17^{-1} \bmod 3120 = 2753. \]
+      Let's check: \(17 \times 2753 = 46801 = 15 \times 3120 + 1 \equiv 1 \pmod{3120}\).</li>
+  </ol>
+
+  <p>That's the whole key pair! Your <strong>public key</strong> is \((n, e) = (3233, 17)\). Your <strong>private key</strong> is \(d = 2753\) (and you must shred or guard \(p\), \(q\), and \(\varphi(n)\) just as fiercely).</p>
+
+  <p>Build your own toy RSA keys below. Try changing \(p\), \(q\), or \(e\) — including breaking the rules on purpose (like picking a composite \(p\), or an \(e\) that shares a factor with \(\varphi(n)\)) to see why each rule matters:</p>
+
+  <figure class="widget" data-widget="rsa-builder" aria-labelledby="w-rsab-title">
+    <p class="widget-title" id="w-rsab-title">Toy RSA key builder</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs our real BigInt <code>rsaKeygen</code> in your browser. Try setting <code>e = 15</code> with the classic primes <code>(61, 53)</code> — why does it refuse? Because <code>gcd(15, 3120) = 15</code>, so 15 has no inverse modulo 3120.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why \(m^{ed} \equiv m \pmod n\) works <span class="hint">Euler's theorem &amp; CRT</span></summary>
+    <div class="body">
+      <p>Since \(e \cdot d \equiv 1 \pmod{\varphi(n)}\), we can write \(e \cdot d = 1 + k \cdot \varphi(n)\) for some integer \(k\). Now raise any message \(m\) to the power \(ed\):</p>
+      \[ m^{ed} = m^{1 + k\varphi(n)} = m \cdot \big(m^{\varphi(n)}\big)^k \pmod n. \]
+      <p><strong>Euler's theorem</strong> says that whenever \(\gcd(m, n) = 1\), we have \(m^{\varphi(n)} \equiv 1 \pmod n\). Substituting that in collapses the entire expression to \(m \cdot 1^k \equiv m \pmod n\)!</p>
+      <p><strong>Wait — what if \(\gcd(m, n) \ne 1\)?</strong> That happens if \(m\) happens to be a multiple of \(p\) (or \(q\)). Does RSA fail? Remarkably, <em>no!</em> By the Chinese Remainder Theorem, it suffices to check \(m^{ed} \equiv m\) modulo \(p\) and modulo \(q\) separately:</p>
+      <ul>
+        <li>If \(p \mid m\), then \(m \equiv 0 \pmod p\), so \(m^{ed} \equiv 0 \equiv m \pmod p\) trivially.</li>
+        <li>If \(p \nmid m\), then by Fermat's Little Theorem \(m^{p-1} \equiv 1 \pmod p\), and since \(p - 1\) divides \(\varphi(n) = (p-1)(q-1)\), we still get \(m^{1 + k\varphi(n)} \equiv m \pmod p\).</li>
+      </ul>
+      <p>The exact same argument holds modulo \(q\). Because \(p\) and \(q\) are distinct primes, \(m^{ed} \equiv m \pmod{pq}\) holds for <em>every</em> integer \(m\) from \(0\) to \(n - 1\). (Modern RFC 8017 implementations often use Carmichael's slightly smaller totient \(\lambda(n) = \operatorname{lcm}(p-1, q-1)\) instead of \(\varphi(n)\), which makes \(d\) smaller while preserving the exact same proof.)</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Public-key cryptography splits a key into a public key anyone can use and a private key only the owner holds, powered by a trapdoor one-way function.</li>
+      <li>RSA chooses two secret primes \(p, q\), publishes \(n = pq\) and a coprime \(e\), and hides the trapdoor \(\varphi(n) = (p-1)(q-1)\) and private exponent \(d = e^{-1} \bmod \varphi(n)\).</li>
+      <li>Because \(e \cdot d \equiv 1 \pmod{\varphi(n)}\), raising a message to \(e\) and then to \(d\) modulo \(n\) lands right back on the original message.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="4" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>In RSA key generation with \(p = 61\) and \(q = 53\), why is \(e = 15\) rejected?</p>
+      <ol class="opts">
+        <li>Because 15 is smaller than \(p\).</li>
+        <li>Because 15 is not a prime number.</li>
+        <li>Because \(\gcd(15, \varphi(n)) = \gcd(15, 3120) = 15 \ne 1\), so 15 has no modular inverse modulo \(\varphi(n)\).</li>
+        <li>Because \(15 \times 3233\) overflows a 64-bit integer.</li>
+      </ol>
+      <p class="explain">\(e\) does not actually have to be prime — it just has to be coprime to \(\varphi(n) = 3120\) so that \(d = e^{-1} \bmod \varphi(n)\) exists. Since 15 and 3120 are both divisible by 15, no valid \(d\) exists.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Which values are safe to publish as your RSA public key?</p>
+      <ol class="opts">
+        <li>Only the modulus \(n\) and public exponent \(e\).</li>
+        <li>\(n\), \(e\), and \(\varphi(n)\) — only \(d\) must stay secret.</li>
+        <li>\(p\), \(q\), and \(e\) — only \(n\) and \(d\) must stay secret.</li>
+        <li>All of them, as long as nobody knows your message \(m\).</li>
+      </ol>
+      <p class="explain">Only \((n, e)\) are public. Anyone who learns \(p\), \(q\), or \(\varphi(n)\) can immediately compute \(d = e^{-1} \bmod \varphi(n)\) in milliseconds using Euclid's algorithm.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

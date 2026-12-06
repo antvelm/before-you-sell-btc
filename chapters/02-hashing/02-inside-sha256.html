@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside SHA-256, one round at a time · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Step through real SHA-256 compression rounds: padding, message schedule, bit rotations, cube-root constants, and watching a 1-bit difference diffuse across all 8 registers.">
+  <meta property="og:title" content="Inside SHA-256, one round at a time · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Step through real SHA-256 compression rounds: padding, message schedule, bit rotations, cube-root constants, and watching a 1-bit difference diffuse across all 8 registers.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="2" data-lesson="2">
+<main>
+  <h1>Inside SHA-256, one round at a time</h1>
+  <p class="lede">There is no secret sauce inside SHA-256. It is just 64 rounds of rotating, XORing and adding eight 32-bit numbers.</p>
+
+  <h2 id="no-magic">Opening the blender</h2>
+  <p>From the outside, SHA-256 feels like black magic. Inside, the entire algorithm fits in about 50 lines of readable JavaScript
+    (you can literally inspect it in <a href="../../assets/js/lib/hash.js"><code>assets/js/lib/hash.js</code></a>).
+    Here is the whole recipe for one 64-byte (512-bit) chunk of a message:</p>
+  <ol>
+    <li><strong>Pad the message</strong> to a multiple of 64 bytes: append a single <code>1</code> bit (byte <code>0x80</code>),
+      enough zero bytes, and the original message's bit length in the last 8 bytes.</li>
+    <li><strong>Expand 16 words into 64</strong> (the <em>message schedule</em> \(W_0, \dots, W_{63}\)): chop the 64-byte block
+      into sixteen 32-bit words, then mix them with right-rotations, shifts and XORs to generate 48 more words.</li>
+    <li><strong>Mix eight 32-bit state registers</strong> \(a, b, c, d, e, f, g, h\) for <strong>64 rounds</strong>. Each round
+      computes two temporary numbers \(T_1\) and \(T_2\) using bit rotations (\(\Sigma_0, \Sigma_1\)), two tiny bitwise logic
+      gates — <strong>Choice</strong> (\(\text{Ch}\): "if bit of \(e\) is 1 pick \(f\), else \(g\)") and <strong>Majority</strong>
+      (\(\text{Maj}\): "majority vote of \(a, b, c\)") — plus the message word \(W_t\) and a fixed round constant \(K_t\):
+      \[ \begin{aligned}
+        T_1 &= h + \Sigma_1(e) + \text{Ch}(e, f, g) + K_t + W_t \pmod{2^{32}} \\
+        T_2 &= \Sigma_0(a) + \text{Maj}(a, b, c) \pmod{2^{32}}
+      \end{aligned} \]
+      Then every register shifts down one slot (\(h \leftarrow g\), \(g \leftarrow f\), …), with \(e \leftarrow d + T_1\) and
+      \(a \leftarrow T_1 + T_2\).</li>
+    <li><strong>Feed forward:</strong> after round 63, add the starting state \(H_0 \dots H_7\) back into \(a \dots h\)
+      (mod \(2^{32}\)). That final addition is what slams the door shut: even if you could run the 64 rounds backwards from the
+      output, you wouldn't know what was added to them!</li>
+  </ol>
+
+  <h2 id="watch-diffusion">Watch 1 bit infect all 256 bits</h2>
+  <p>Step through the real SHA-256 state below. Leave <strong>Compare vs. 1-bit-flipped twin</strong> turned on and step from
+    round 0 to round 15: you will watch a single differing bit ripple through \(a\) and \(e\), spread into every register, and
+    explode to ~128 differing bits — with 50 rounds still left to spare.</p>
+
+  <figure class="widget" data-widget="sha256-rounds" aria-labelledby="w-rounds-title">
+    <p class="widget-title" id="w-rounds-title">SHA-256 round-by-round inspector</p>
+    <div class="widget-host"></div>
+    <figcaption>Real output from <code>sha256Trace()</code> in <code>hash.js</code>. Red underlined bits mark where the state
+      differs from the 1-bit-flipped twin input. Scrub the slider or press Play to watch full diffusion happen by round ~12.</figcaption>
+  </figure>
+
+  <h2 id="why-no-shor">Why quantum computers can't shortcut this</h2>
+  <p>Notice something huge about the equations above: SHA-256 deliberately mixes <strong>two incompatible worlds</strong> —
+    bitwise XOR/rotations (which have no carries) and modular addition mod \(2^{32}\) (which ripples carries across bits).
+    Combine that with <code>Ch</code> and <code>Maj</code> over 64 rounds and there is no clean periodic group structure left
+    for <span class="t-quantum">Shor's algorithm</span> to grab onto. That is why hashes survive the quantum era while elliptic
+    curves do not.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: "nothing-up-my-sleeve" constants &amp; length extension <span class="hint">FIPS 180-4</span></summary>
+    <div class="body">
+      <p>SHA-256 was designed by the NSA and published by NIST in 2001. How do you trust that the 64 constants \(K_0 \dots K_{63}\)
+        and the 8 starting values \(H_0 \dots H_7\) don't hide a secret backdoor?</p>
+      <p>They are <strong>nothing-up-my-sleeve numbers</strong>:</p>
+      <ul>
+        <li>\(H_0 \dots H_7\) are the first 32 fractional bits of the <strong>square roots</strong> of the first 8 primes
+          (\(\sqrt{2}, \sqrt{3}, \dots, \sqrt{19}\)). For example, \(\sqrt{2} - 1 \approx 0.41421356\ldots\), which in hex is
+          <code>0x6a09e667…</code> — literally <code>H256[0]</code> in <code>hash.js</code>.</li>
+        <li>\(K_0 \dots K_{63}\) are the first 32 fractional bits of the <strong>cube roots</strong> of the first 64 primes
+          (\(\sqrt[3]{2}, \sqrt[3]{3}, \dots, \sqrt[3]{311}\)).</li>
+      </ul>
+      <p><strong>Length-extension attacks:</strong> because SHA-256 outputs its entire internal state \(H_0 \dots H_7\) after
+        the final block, someone who knows \(\text{SHA-256}(k \parallel m)\) and the length of \(k \parallel m\) — without knowing
+        \(k\) — can keep feeding extra blocks in and compute \(\text{SHA-256}(k \parallel m \parallel \text{pad} \parallel m')\).
+        That is why you should <em>never</em> authenticate messages with \(\text{SHA-256}(k \parallel m)\) directly; instead use
+        <code>HMAC-SHA256</code> (which hashes twice with inner and outer keys) or <code>SHA-256d</code> (which Satoshi chose
+        across Bitcoin for blocks and transaction IDs).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>SHA-256 pads the input to 64-byte blocks, expands 16 words to 64, runs 64 rounds of rotations, XORs, Ch/Maj and mod-\(2^{32}\) additions, and adds the starting state back in.</li>
+      <li>A single flipped bit diffuses across all 8 registers within roughly a dozen rounds; 64 rounds provide a large safety margin and no algebraic period for Shor's algorithm to exploit.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="2" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="3">
+      <p>Where do SHA-256's 64 round constants \(K_0 \dots K_{63}\) come from?</p>
+      <ol class="opts">
+        <li>Randomly generated once and kept secret until 2001</li>
+        <li>The digits of \(\pi\) in decimal</li>
+        <li>Bitcoin's genesis block timestamp</li>
+        <li>The first 32 fractional bits of the cube roots of the first 64 primes</li>
+      </ol>
+      <p class="explain">They are "nothing-up-my-sleeve" constants derived from the cube roots of the first 64 primes (while the initial state \(H_0 \dots H_7\) comes from the square roots of the first 8 primes), so anyone can verify they weren't secretly engineered.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>At the end of compressing a 64-byte block, why does SHA-256 add the starting state \(H_0 \dots H_7\) back into the final registers \(a \dots h\)?</p>
+      <ol class="opts">
+        <li>To prevent running the 64 rounds backwards from the output (Davies–Meyer feed-forward)</li>
+        <li>To make the hash shorter than 256 bits</li>
+        <li>To make SHA-256 faster on GPUs</li>
+        <li>Because JavaScript numbers overflow without it</li>
+      </ol>
+      <p class="explain">Each single round of SHA-256 is actually reversible if you know the message word \(W_t\). Adding the block's input state back into the output (the Davies–Meyer construction) destroys invertibility and turns the round function into a one-way compression function.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

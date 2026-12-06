@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amplitude amplification: flipping the needle · Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Grover's algorithm finds a marked item in √N steps by alternating an oracle sign flip with inversion about the mean — and what happens when you forget to stop.">
+  <meta property="og:title" content="Amplitude amplification: flipping the needle · Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Grover's algorithm finds a marked item in √N steps by alternating an oracle sign flip with inversion about the mean — and what happens when you forget to stop.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="11" data-lesson="1">
+<main>
+  <h1>Amplitude amplification: flipping the needle</h1>
+  <p class="lede">Suppose someone hides one winning ticket in a million unlabelled envelopes. Classically you open half a million on average. A quantum computer opens about 785.</p>
+
+  <h2 id="haystack">Searching without a map</h2>
+  <p>In chapter 10, <span class="t-quantum">Shor's algorithm</span> crushed RSA and elliptic curves because modular
+    exponentiation is periodic — it repeats on a rhythm the Quantum Fourier Transform can hear. Cryptographic hash
+    functions like SHA-256 were designed specifically to destroy every trace of rhythm. Change one input bit and the
+    output scrambles like white noise.</p>
+  <p>So when a <span class="t-quantum">quantum computer</span> attacks a hash function (or searches any unstructured
+    database of \(N\) items), it has no period to find. All it has is a reversible checker — called an
+    <dfn>oracle</dfn> — that says "yes, that's the needle" or "nope, keep looking" when handed a candidate.</p>
+  <p>In 1996, Lov Grover showed that even with zero structure, quantum interference still beats classical guessing:
+    you only need about \(\frac{\pi}{4}\sqrt{N}\) calls to the oracle instead of \(N/2\).</p>
+
+  <h2 id="two-step">The two-step dance</h2>
+  <p>Let's watch it with concrete numbers before writing a single Greek letter. Take \(N = 8\) boxes (3 qubits), and
+    suppose box 5 (\(|101\rangle\)) holds the needle.</p>
+  <p>Start by putting all 3 qubits through Hadamard gates so every box has the exact same amplitude:
+    \(1/\sqrt{8} \approx +0.354\). If you measured right now, each box has probability \(0.354^2 = 12.5\%\). Not very
+    helpful yet. Now repeat two simple moves:</p>
+  <ol>
+    <li><strong>Flip the needle's sign (the oracle).</strong> Run the checker in superposition so that only the
+      winning box gets multiplied by \(-1\). Box 5 drops from \(+0.354\) to \(-0.354\), while the other seven stay
+      at \(+0.354\). Notice a sneaky fact: squaring \(-0.354\) still gives \(12.5\%\)! Measuring right now would tell
+      you nothing.</li>
+    <li><strong>Reflect every bar across the mean (diffusion).</strong> Look at the average of all eight bars: seven
+      bars at \(+0.354\) and one bar at \(-0.354\) average out to \(\mu = +0.265\). Now flip every bar across that
+      dashed average line (\(a_i \mapsto 2\mu - a_i\)):
+      <ul>
+        <li>Each losing bar at \(+0.354\) sits \(0.088\) <em>above</em> the mean, so it reflects to \(0.088\)
+          <em>below</em> the mean: \(+0.177\).</li>
+        <li>The winning bar at \(-0.354\) sits a whopping \(0.619\) <em>below</em> the mean, so it catapults \(0.619\)
+          <em>above</em> the mean: \(+0.884\)!</li>
+      </ul>
+    </li>
+  </ol>
+  <p>Square that winning amplitude: \(0.884^2 = 78.1\%\) after a <em>single</em> iteration! One more round lifts it to
+    <strong>94.5%</strong>. In just two oracle calls out of eight boxes, you almost always pull out the needle.</p>
+
+  <figure class="widget" data-widget="grover-bars" data-qubits="3" data-marked="5" aria-labelledby="w-gbars-title">
+    <p class="widget-title" id="w-gbars-title">Grover's amplitude amplification (real quantum simulator)</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs the real state-vector simulator in <code>lib/quantum.js</code>. Step through the oracle sign flip
+      and the reflection about the dashed mean line, switch to 4 or 5 qubits, and keep stepping <em>past</em> the
+      optimal iteration to watch over-rotation push the needle back down.</figcaption>
+  </figure>
+
+  <h2 id="over-rotation">Don't forget to stop!</h2>
+  <p>Did you try stepping past round 2 on 3 qubits (or round 3 on 4 qubits)? The winning bar actually
+    <em>shrinks</em> again — and eventually flips negative and sinks toward zero. That's called
+    <dfn>over-rotation</dfn>.</p>
+  <p>Why? Because each Grover iteration isn't a ratchet that only pushes probability up; geometrically, it's a
+    <strong>rotation</strong> in a 2-D plane spanned by the needle state and the average of all the non-needle states.
+    Each round turns the state vector by a small angle \(2\theta \approx 2/\sqrt{N}\) toward the needle. Once you hit
+    \(90^\circ\) (after \(\lfloor \frac{\pi}{4}\sqrt{N} \rfloor\) rounds), turning any further rotates you right past
+    the target and back toward the losers.</p>
+  <p>That also explains the magic \(\sqrt{N}\): the step angle is proportional to \(1/\sqrt{N}\), so walking from
+    \(0^\circ\) to \(90^\circ\) takes proportional to \(\sqrt{N}\) steps.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: how "reflect about the mean" is built from quantum gates <span class="hint">no magic, just Hadamards</span></summary>
+    <div class="body">
+      <p>Writing \(a_i \mapsto 2\mu - a_i\) looks like a classical loop over all \(N\) items — if you actually had to
+        compute the mean one item at a time, you'd lose the entire speedup! In a quantum circuit, the diffusion
+        operator \(D = 2|s\rangle\langle s| - I\) takes only \(O(n)\) gates on \(n = \log_2 N\) qubits:</p>
+      \[ D = H^{\otimes n} \bigl(2|0\cdots 0\rangle\langle 0\cdots 0| - I\bigr) H^{\otimes n}. \]
+      <p>Read it right to left: \(H^{\otimes n}\) maps the uniform superposition \(|s\rangle\) back to \(|0\cdots 0\rangle\);
+        wrapping a multi-controlled-\(Z\) gate in \(X\) gates flips the sign of \(|0\cdots 0\rangle\) relative to every
+        other state; and \(H^{\otimes n}\) rotates back. Look inside <code>groverSearch()</code> in
+        <code>assets/js/lib/quantum.js</code> — those exact five lines are what powered the bar chart above.</p>
+      <p>What if there are \(M\) winning needles instead of 1? The rotation angle widens to
+        \(\theta = \arcsin(\sqrt{M/N})\), so the optimal number of rounds shrinks to
+        \(\bigl\lfloor \frac{\pi}{4}\sqrt{N/M} \bigr\rfloor\).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Grover's algorithm alternates two steps: an <strong>oracle</strong> that flips the needle's sign, and a
+        <strong>diffusion</strong> step that reflects all amplitudes across their mean.</li>
+      <li>Each round rotates the quantum state toward the needle by angle \(\approx 2/\sqrt{N}\), reaching peak
+        probability in \(\lfloor \frac{\pi}{4}\sqrt{N} \rfloor\) iterations.</li>
+      <li>Running too many iterations causes <strong>over-rotation</strong>, pushing the needle's probability back down.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="11" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Right after the oracle flips the needle's amplitude from \(+1/\sqrt{N}\) to \(-1/\sqrt{N}\) (before the
+        diffusion step), what happens to the probability of measuring the needle?</p>
+      <ol class="opts">
+        <li>It jumps close to 100% immediately.</li>
+        <li>It drops to 0% because the amplitude is negative.</li>
+        <li>It stays unchanged at \(1/N\), because probability is \(|\text{amplitude}|^2\).</li>
+        <li>It doubles to \(2/N\).</li>
+      </ol>
+      <p class="explain">Squaring \(-1/\sqrt{N}\) still gives \(1/N\). The minus sign only becomes useful in the
+        <em>next</em> step, when reflecting about the mean turns the needle's negative distance below the mean into a
+        tall positive bar above it.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>What happens if you run Grover's algorithm for twice as many iterations as optimal?</p>
+      <ol class="opts">
+        <li>The probability gets even closer to 100%.</li>
+        <li>You over-rotate past the peak, and the probability of finding the needle drops back down toward zero.</li>
+        <li>The quantum computer crashes because amplitudes exceed 1.</li>
+        <li>It finds two needles instead of one.</li>
+      </ol>
+      <p class="explain">Grover's iteration is a rotation by \(2\theta\) each round. At optimal rounds you're near
+        \(90^\circ\) (needle); at twice optimal you've rotated to nearly \(180^\circ\) (back to the losers). Unitaries
+        always keep total probability equal to 1.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

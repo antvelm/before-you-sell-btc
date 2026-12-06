@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>√N, not magic: why hashes survive · Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Comparing classical 2^b brute force against Grover's 2^(b/2) search: why AES-128 gets nervous, why SHA-256 and AES-256 shrug it off, and why Grover is provably optimal.">
+  <meta property="og:title" content="√N, not magic: why hashes survive · Chapter 11: Grover's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Comparing classical 2^b brute force against Grover's 2^(b/2) search: why AES-128 gets nervous, why SHA-256 and AES-256 shrug it off, and why Grover is provably optimal.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="11" data-lesson="2">
+<main>
+  <h1>\(\sqrt{N}\), not magic: why hashes survive</h1>
+  <p class="lede">Cutting an exponent in half sounds terrifying — until you look at how ridiculously huge the remaining half still is.</p>
+
+  <h2 id="quadratic-vs-exponential">Quadratic vs. exponential: two different worlds</h2>
+  <p>Pop-science headlines love to lump Shor and Grover together as "quantum computers break cryptography." They are
+    not even in the same sport:</p>
+  <ul>
+    <li><strong class="t-danger">Shor's speedup is exponential.</strong> Breaking a 256-bit elliptic-curve key drops
+      from roughly \(2^{128}\) classical steps to a few billion quantum gates — a polynomial in the key length 256.
+      Doubling the key to 512 bits barely slows Shor down; you cannot outrun an exponential speedup by adding bits.</li>
+    <li><strong class="t-quantum">Grover's speedup is quadratic.</strong> Searching a space of \(N = 2^b\) items drops
+      from \(2^b\) steps to \(\sqrt{2^b} = 2^{b/2}\) steps. In security jargon, Grover cuts the effective
+      <strong>bit-security in half</strong> — from \(b\) bits to \(b/2\) bits.</li>
+  </ul>
+  <p>Look at the numbers side by side for Bitcoin's favourite hash function, SHA-256 (\(b = 256\)):</p>
+  <ul>
+    <li>Classically, finding a preimage takes about \(2^{256} \approx 1.16 \times 10^{77}\) hashes.</li>
+    <li>With Grover, it takes about \(\frac{\pi}{4}\sqrt{2^{256}} \approx 0.79 \times 2^{128} \approx 2.7 \times 10^{38}\)
+      <strong>sequential</strong> quantum SHA-256 evaluations.</li>
+  </ul>
+  <p>Imagine a futuristic quantum computer running an absurd <em>one billion</em> full SHA-256 oracle evaluations every
+    single second — with zero errors, never pausing for maintenance. Finishing \(2.7 \times 10^{38}\) sequential steps
+    would still take about <strong>\(8.5 \times 10^{21}\) years</strong>. The universe is \(1.38 \times 10^{10}\) years
+    old. You'd need six hundred billion universe lifetimes.</p>
+
+  <figure class="widget" data-widget="grover-scaling" data-bits="256" aria-labelledby="w-gscale-title">
+    <p class="widget-title" id="w-gscale-title">Security bits: classical \(2^b\) vs. Grover \(2^{b/2}\)</p>
+    <div class="widget-host"></div>
+    <figcaption>Drag the bit-length slider or click the presets. Notice how AES-128 drops to an uncomfortable 64 bits,
+      while doubling to 256 bits (AES-256, SHA-256) puts Grover right back at 128 bits of solid security.</figcaption>
+  </figure>
+
+  <h2 id="hash160">Wait — what about Bitcoin's 160-bit addresses (HASH160)?</h2>
+  <p>Sharp readers remember from chapter 2 that legacy P2PKH and SegWit P2WPKH addresses hash your public key with
+    \(\text{RIPEMD-160}(\text{SHA-256}(pk))\), producing a <strong>160-bit</strong> digest, not 256 bits. What does
+    Grover do to a 160-bit address?</p>
+  <p>Under Grover, inverting HASH160 to find <em>some</em> preimage drops from \(2^{160}\) to roughly
+    \(\frac{\pi}{4} \cdot 2^{80} \approx 9.5 \times 10^{23}\) sequential quantum evaluations. At one billion quantum
+    evaluations per second, that is still <strong>30 million years</strong> — and even that only finds an arbitrary
+    input, not a valid secp256k1 public key whose private key you also know! (Finding a valid keypair whose HASH160
+    matches is still \(2^{80}\) sequential Grover steps, each running a full elliptic-curve scalar multiplication
+    inside the oracle.) Meanwhile, as soon as you spend from that address, your public key hits the mempool and Shor
+    can attack it in minutes. So HASH160 is not the weak link; signatures are.</p>
+
+  <h2 id="collisions">And what about hash collisions?</h2>
+  <p>Classically, the birthday paradox finds a collision in a \(b\)-bit hash in \(2^{b/2}\) work (about \(2^{128}\) for
+    SHA-256, \(2^{80}\) for HASH160). Can a quantum computer square-root that again down to \(2^{b/4}\)? Nope. The
+    Brassard–Høyer–Tapp (BHT) algorithm gets \(2^{b/3}\) queries, <em>if</em> you build an impossible \(2^{b/3}\)-entry
+    quantum RAM (qRAM). Without magical free qRAM, realistic hardware-cost analyses (Bernstein 2009; Jaques &amp;
+    Schanck 2019) find quantum collision-finding isn't meaningfully better than classical parallel search — and even
+    \(2^{256/3} \approx 2^{85.3}\) is already astronomical for SHA-256.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: could someone invent a "super-Grover" that searches in \(\log N\) steps? <span class="hint">the BBBV lower bound</span></summary>
+    <div class="body">
+      <p>With Shor's algorithm, cryptographers always worry slightly that someone might discover a brand-new quantum
+        shortcut against a structured math problem. For unstructured search, we don't have to guess — we have a
+        <strong>mathematical proof</strong> that no faster black-box quantum algorithm exists.</p>
+      <p>In 1994 (two years <em>before</em> Grover even published his algorithm!), Bennett, Bernstein, Brassard, and
+        Vazirani (BBBV) proved that any quantum algorithm searching an unstructured space of size \(N\) via a black-box
+        oracle requires at least \(\Omega(\sqrt{N})\) queries. Zalka (1999) tightened that to prove Grover's constant
+        \(\frac{\pi}{4}\sqrt{N}\) is <em>exact</em> and unbeatable.</p>
+      <p>The only loophole would be a classical or quantum <em>cryptanalytic break</em> exploiting the internal
+        structure of SHA-256 itself — which would be a flaw in SHA-256, not a generic quantum superpower. After 25+
+        years of intense scrutiny, full-round SHA-256 has no known structural break.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Grover halves effective security bits (\(2^b \to 2^{b/2}\)), unlike Shor's exponential collapse.</li>
+      <li>Doubling key or hash length completely defeats Grover: AES-256 and SHA-256 retain 128 bits of post-quantum
+        security (\(2^{128}\) sequential steps).</li>
+      <li>By the BBBV theorem, \(\Omega(\sqrt{N})\) is provably the fastest any black-box quantum search can ever go.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="11" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>Why does doubling the key length from 128 bits to 256 bits defeat Grover's algorithm on AES, whereas doubling
+        an elliptic-curve key from 256 bits to 512 bits does <em>not</em> defeat Shor's algorithm?</p>
+      <ol class="opts">
+        <li>Because AES uses hashes and elliptic curves don't.</li>
+        <li>Because quantum computers cannot run AES at all.</li>
+        <li>Because Grover gives only a quadratic (\(\sqrt{N}\)) speedup, so doubling bits squares \(N\) and restores
+          \(2^{128}\) work, whereas Shor runs in polynomial time in the bit length.</li>
+        <li>Because 256 is a power of two and 512 is too slow to implement.</li>
+      </ol>
+      <p class="explain">Against Grover, doubling \(b\) from 128 to 256 sends \(\sqrt{2^b}\) from \(2^{64}\) all the way
+        back to \(2^{128}\). Against Shor, doubling \(b\) from 256 to 512 merely multiplies runtime by roughly \(2^3 = 8\)
+        — a speed bump, not a wall.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Roughly how many sequential quantum oracle evaluations does Grover need to find a preimage of a 256-bit
+        SHA-256 hash?</p>
+      <ol class="opts">
+        <li>About \(2^{128}\) (roughly \(3 \times 10^{38}\))</li>
+        <li>About 256</li>
+        <li>About \(2^{255}\)</li>
+        <li>About \(16\) (\(\sqrt{256}\))</li>
+      </ol>
+      <p class="explain">The search space size is \(N = 2^{256}\), not \(256\). Taking the square root gives
+        \(\sqrt{2^{256}} = 2^{128}\) (times \(\pi/4 \approx 0.79\)). That's still vastly beyond anything physical.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

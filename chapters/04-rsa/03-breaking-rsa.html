@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Breaking RSA: from trial division to Shor's cliff · Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Factor a live toy RSA modulus to recover the private key and forge signatures, then see how GNFS and Shor's quantum algorithm scale to RSA-2048 — and why Bitcoin chose elliptic curves instead.">
+  <meta property="og:title" content="Breaking RSA: from trial division to Shor's cliff · Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Factor a live toy RSA modulus to recover the private key and forge signatures, then see how GNFS and Shor's quantum algorithm scale to RSA-2048 — and why Bitcoin chose elliptic curves instead.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="4" data-lesson="3">
+<main>
+  <h1>Breaking RSA: from trial division to Shor's cliff</h1>
+  <p class="lede">The entire vault hangs on one assumption: nobody can split \(n\) back into \(p\) and \(q\). Watch what happens the moment you can.</p>
+
+  <h2 id="four-step-heist">The four-step heist</h2>
+  <p>Put on your attacker hat. Sitting on the public wire, you intercept Alice's public key \((n = 3233, e = 17)\) and a secret ciphertext \(c = 2790\). You do <em>not</em> have \(d\), \(p\), or \(q\). All you need is one crack in the armor:</p>
+  <ol>
+    <li><strong>Factor \(n\):</strong> test small primes against 3,233. On your 16th prime (53), bingo: \(3233 = 53 \times 61\).</li>
+    <li><strong>Rebuild the trapdoor:</strong> \(\varphi(3233) = (53 - 1)(61 - 1) = 3120\).</li>
+    <li><strong>Invert \(e\) mod \(\varphi(n)\):</strong> run Extended Euclid (`modInverse(17, 3120)`) → \(d = 2753\). Game over!</li>
+    <li><strong>Decrypt — and impersonate Alice:</strong> compute \(2790^{2753} \bmod 3233 = 65\) to read the secret, and now sign <em>any</em> forged message you like as Alice.</li>
+  </ol>
+
+  <p>Notice that steps 2, 3, and 4 are all in <strong>P</strong> (polynomial time — microseconds even for a 2048-bit key!). Step 1 — factoring \(n\) — is the <em>only</em> wall standing between an attacker and total compromise.</p>
+
+  <p>Run the heist yourself below. Start with the 12-bit textbook key, then step up to 32-bit, 40-bit, and 44-bit toy keys, crack them right in your browser, and forge a signature as Alice:</p>
+
+  <figure class="widget" data-widget="rsa-factor-break" aria-labelledby="w-rsabrk-title">
+    <p class="widget-title" id="w-rsabrk-title">Factor n to break RSA (live attack)</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs real <code>factorSmall(n)</code>, <code>modInverse</code>, <code>rsaDecrypt</code>, and <code>rsaSign</code> in your browser. Even a 44-bit RSA key cracks in milliseconds via naive trial division — while RSA-2048 sits safely behind GNFS classically, until Shor's algorithm enters the room.</figcaption>
+  </figure>
+
+  <h2 id="classical-vs-quantum">Classical walls vs. Shor's cliff</h2>
+  <p>Trial division checks odd numbers up to \(\sqrt{n} \approx 2^{k/2}\) — great for breaking 44-bit toys in a browser tab, hopeless by 120 bits. Against real RSA keys, classical attackers use the <strong>General Number Field Sieve (GNFS)</strong>, a sub-exponential algorithm from Chapter 3's deep dive:</p>
+  <ul>
+    <li><strong>RSA-250 (829 bits, 250 decimal digits):</strong> factored in February 2020 by a distributed team using roughly <strong>2,700 CPU core-years</strong> — still the largest general RSA number publicly factored to date.</li>
+    <li><strong>RSA-2048 (617 decimal digits):</strong> out of reach of every classical computer on Earth for billions of years.</li>
+  </ul>
+  <p>Then in 1994, Peter Shor proved that a sufficiently large <span class="t-quantum">quantum computer</span> doesn't have to climb the sub-exponential hill at all. <span class="t-quantum"><strong>Shor's algorithm</strong></span> translates factoring \(n\) into finding the repeating <em>period</em> of \(a^x \bmod n\), solving it in polynomial time \(O((\log n)^3)\). Suddenly RSA-2048 drops from billions of years to hours or days once fault-tolerant quantum hardware exists (in 2025, Craig Gidney estimated RSA-2048 could be factored in under a week with fewer than 1 million noisy physical qubits — a 20× reduction from his 2019 estimate, though still far beyond today's machines).</p>
+
+  <h2 id="why-not-bitcoin">Wait: why didn't Satoshi use RSA for Bitcoin?</h2>
+  <p>Because Bitcoin puts every public key and signature onto a permanent global ledger that tens of thousands of nodes download forever. Compare the sizes for the same <strong>128-bit classical security</strong>:</p>
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden">Size comparison between RSA-3072 and Bitcoin's secp256k1</caption>
+      <thead>
+        <tr><th scope="col">Scheme</th><th scope="col">Hard problem</th><th scope="col">Public key</th><th scope="col">Signature</th><th scope="col">Quantum fate</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>RSA-3072</strong></td><td>Integer factoring</td><td>384 bytes</td><td>384 bytes</td><td><span class="t-danger">Broken by Shor</span></td></tr>
+        <tr><td><strong>Bitcoin (secp256k1)</strong></td><td>Elliptic-curve discrete log</td><td>32–33 bytes</td><td>64 bytes</td><td><span class="t-danger">Broken by Shor</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Because GNFS gives classical attackers a sub-exponential shortcut against factoring (but no comparable shortcut against elliptic curves), Bitcoin gets the exact same classical strength in <strong>one-twelfth the key size</strong>! To see how Bitcoin shrinks 384 bytes down to 32 bytes, we head next to Chapter 5: Diffie–Hellman and the discrete logarithm.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why finding \(\varphi(n)\) is mathematically equivalent to factoring \(n\) <span class="hint">high-school quadratic</span></summary>
+    <div class="body">
+      <p>Clearly, knowing \(p\) and \(q\) gives you \(\varphi(n) = (p-1)(q-1)\). What about the reverse: suppose an oracle whispers \(\varphi(n)\) to you, without telling you \(p\) or \(q\). Can you recover the primes?</p>
+      <p>Watch high-school algebra do the whole job! Expand \(\varphi(n)\):</p>
+      \[ \varphi(n) = (p - 1)(q - 1) = pq - (p + q) + 1 = n - (p + q) + 1. \]
+      <p>Rearrange to get the sum \(S = p + q\):</p>
+      \[ S = p + q = n - \varphi(n) + 1. \]
+      <p>Now you know both the sum \(S = p + q\) and the product \(P = pq = n\). So \(p\) and \(q\) are simply the two roots of the quadratic equation \(x^2 - Sx + n = 0\):</p>
+      \[ p, q = \frac{S \pm \sqrt{S^2 - 4n}}{2}. \]
+      <p>Test it on our textbook key (\(n = 3233\), \(\varphi(n) = 3120\)):</p>
+      \[ S = 3233 - 3120 + 1 = 114, \qquad \sqrt{114^2 - 4 \cdot 3233} = \sqrt{12996 - 12932} = \sqrt{64} = 8, \]
+      \[ p, q = \frac{114 \pm 8}{2} = 61 \text{ and } 53! \]
+      <p>That proves hiding \(\varphi(n)\) is <em>strictly as important</em> as hiding \(p\) and \(q\) — and a similar randomized reduction proves recovering \(d\) also lets you factor \(n\) immediately.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Once an attacker factors \(n = pq\), recovering \(\varphi(n)\), computing \(d = e^{-1} \bmod \varphi(n)\), decrypting every message, and forging signatures all take microseconds.</li>
+      <li>Classically, RSA-2048 is safe against the best known factoring method (GNFS); quantumly, Shor's algorithm factors \(n\) in polynomial time \(O((\log n)^3)\).</li>
+      <li>Bitcoin skipped RSA for elliptic curves because elliptic curves give the same 128-bit classical security with ~6–12× smaller keys and signatures — though Shor's algorithm ultimately breaks both.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="4" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>Once an attacker manages to factor an RSA modulus \(n\) into \(p \times q\), how hard is it to recover the private exponent \(d\)?</p>
+      <ol class="opts">
+        <li>Trivial (microseconds): compute \(\varphi(n) = (p-1)(q-1)\) and run Extended Euclid to find \(d = e^{-1} \bmod \varphi(n)\).</li>
+        <li>Still exponential, because \(d\) is chosen completely at random.</li>
+        <li>Impossible unless the attacker also intercepts at least 100 ciphertexts.</li>
+        <li>Only possible on a quantum computer.</li>
+      </ol>
+      <p class="explain">Everything after factoring \(n\) is in P (polynomial time): computing \(\varphi(n)\) is one multiplication, and Extended Euclid finds \(d = e^{-1} \bmod \varphi(n)\) in milliseconds even for 2048-bit numbers.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why did Bitcoin choose elliptic-curve cryptography (secp256k1) instead of RSA?</p>
+      <ol class="opts">
+        <li>Because elliptic curves are immune to Shor's quantum algorithm while RSA is not.</li>
+        <li>Because RSA cannot create digital signatures, only encrypt messages.</li>
+        <li>Because elliptic curves avoid sub-exponential classical attacks like GNFS, achieving 128-bit classical security with 32-byte keys and 64-byte signatures instead of 384-byte RSA-3072 keys and signatures.</li>
+        <li>Because RSA requires a trusted central server to verify signatures.</li>
+      </ol>
+      <p class="explain">Elliptic curves are NOT immune to Shor's algorithm (Chapter 10 covers why both fall!). Bitcoin chose secp256k1 because its keys and signatures are dramatically smaller on-chain for the same classical security level.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

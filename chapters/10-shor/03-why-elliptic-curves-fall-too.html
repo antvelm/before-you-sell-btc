@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why elliptic curves — and Bitcoin — fall too · Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Shor's algorithm extends to 2-D period finding to break Bitcoin's secp256k1 elliptic curve, and what 2026 hardware resource estimates actually say.">
+  <meta property="og:title" content="Why elliptic curves — and Bitcoin — fall too · Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Shor's algorithm extends to 2-D period finding to break Bitcoin's secp256k1 elliptic curve, and what 2026 hardware resource estimates actually say.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="10" data-lesson="3">
+<main>
+  <h1>Why elliptic curves — and Bitcoin — fall too</h1>
+  <p class="lede">Hold on: Bitcoin doesn't use RSA or factoring! So why is Shor's algorithm the boss fight of this entire
+    site? Because elliptic-curve keys hide a period too — just in two dimensions.</p>
+
+  <h2 id="from-1d-to-2d">The 2-D hidden period inside every Bitcoin public key</h2>
+  <p>Recall how Bitcoin keys work (chapters 6 and 7): everyone knows the curve <code>secp256k1</code>, its generator
+    point \(G\), and its prime order \(n \approx 2^{256}\). You pick a secret private key \(d\) and publish your public
+    key \(Q = d \cdot G\).</p>
+  <p>An attacker who sees \(Q\) wants to find \(d\). Here is Shor's devastating two-variable function:</p>
+  \[ f(u, v) \;=\; u \cdot G \;+\; v \cdot Q \;=\; (u + v d \bmod n) \cdot G. \]
+  <p>Watch what happens when you shift \((u, v)\) by the secret vector \((d, -1)\):</p>
+  \[ f(u + d,\; v - 1) \;=\; (u + d) \cdot G + (v - 1) \cdot (d \cdot G) \;=\; u \cdot G + v \cdot Q \;=\; f(u, v). \]
+  <p>Every single curve point repeats along parallel diagonal stripes spaced by <strong>\((d, -1)\)</strong>! Just
+    like 1-D period-finding for RSA, the quantum attacker prepares a uniform superposition over all pairs \((u, v)\),
+    computes \(f(u, v)\) into a work register, and runs a <strong>2-D Quantum Fourier Transform</strong> on \((u, v)\).</p>
+  <p>Instead of 1-D spikes at multiples of \(2^t / r\), the 2-D QFT lights up pairs \((a, b)\) that are perpendicular
+    to the hidden period \((d, -1)\):</p>
+  \[ a \cdot d + b \cdot (-1) \;\equiv\; 0 \pmod n \quad\Longrightarrow\quad d \;\equiv\; b \cdot a^{-1} \pmod n \]
+  <p>(or equivalently \(a + b d \equiv 0 \implies d \equiv -a \cdot b^{-1} \pmod n\), depending on the QFT sign
+    convention). One good measurement, one modular inverse from chapter 1, and your 78-digit private key drops right
+    into the attacker's lap.</p>
+
+  <h2 id="toy-curve">See it live on a mini <code>secp256k1</code> — plus real 2026 hardware numbers</h2>
+  <p>Below is Bitcoin's exact curve equation \(y^2 = x^3 + 7\), shrunk onto a tiny 13-hour clock where the group has
+    prime order \(n = 7\). Slide the secret key \(d\), click any cell in the \(7 \times 7\) grid to see its diagonal
+    stripe and period step \((+d, -1)\), and inspect the live hardware comparison loaded straight from
+    <code>data/state-of-play.json</code>:</p>
+
+  <figure class="widget" data-widget="shor-ecdlp" aria-labelledby="w-ec-title">
+    <p class="widget-title" id="w-ec-title">2-D Shor period-finding on a toy curve &amp; 2026 resource reality check</p>
+    <div class="widget-host"></div>
+    <figcaption>Top: click any cell \((u, v)\) to highlight every pair that produces the same curve point \(uG + vQ\).
+      Changing \(d\) tilts the stripes — and a 2-D QFT reads that tilt directly. Bottom: dated hardware estimates vs.
+      today's processors, loaded live from <code>data/state-of-play.json</code>.</figcaption>
+  </figure>
+
+  <h2 id="two-big-surprises">Two things that surprise almost everyone</h2>
+  <ol>
+    <li><strong>256-bit ECC actually needs <em>fewer</em> qubits than RSA-2048.</strong> Classically, 256-bit elliptic
+      curves and 2048-bit RSA offer roughly comparable security (~128-bit vs. ~112-bit). Against Shor's algorithm,
+      however, qubit count scales with key bit-length — and 256 is eight times smaller than 2048! That is why Google
+      Quantum AI's March 2026 paper estimated \(\le 1{,}200\text{–}1{,}450\) logical qubits (&lt;500,000 physical qubits)
+      for Bitcoin's <code>secp256k1</code>, roughly half the physical qubits Gidney estimated for RSA-2048.</li>
+    <li><strong>Shor needs your <em>public key</em>, not your hashed address.</strong> To evaluate \(f(u, v) = uG + vQ\),
+      the attacker must know the point \(Q\)! If your coins sit in a fresh, unspent P2PKH or P2WPKH address, the
+      blockchain only shows \(\operatorname{HASH160}(Q)\) — a hash, not \(Q\) itself. Shor's algorithm has nothing to
+      chew on until you broadcast a spend (which reveals \(Q\) in the mempool), or if you use P2PK, Taproot key-path,
+      or reuse an address.</li>
+  </ol>
+
+  <aside class="callout warn">
+    <p><span class="label">Keep your head:</span> paper resource estimates keep dropping (from 20 million physical
+      qubits in 2019 to under 500,000 in 2026), which is why Bitcoin engineers treat post-quantum migration as urgent
+      multi-year work. At the same time, today's hardware is around ~100 logical qubits and the largest quantum ECC
+      break is <strong>15 bits</strong> — nowhere near 256. No one is quietly draining wallets today.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: the 2-D QFT interference algebra &amp; why 1,200 logical qubits need ~500,000 physical ones <span class="hint">Abelian HSP &amp; QEC</span></summary>
+    <div class="body">
+      <p><strong>1. Why the 2-D QFT peaks on \(a + b d \equiv 0 \pmod n\).</strong> After computing
+        \(|u, v\rangle|uG + vQ\rangle\) and observing (or discarding) a work-register value \(k \cdot G\), the
+        input register collapses onto the stripe \(S_k = \{(u, v) : u + v d \equiv k \pmod n\}\), which has \(n\)
+        points parameterised by \(v \in \{0, \dots, n-1\}\) with \(u = (k - v d) \bmod n\). Applying the 2-D QFT
+        produces amplitude at \((a, b)\) proportional to:</p>
+      \[
+        \sum_{v=0}^{n-1} e^{\frac{2\pi i}{n}\big(a(k - vd) + b v\big)}
+        \;=\; e^{\frac{2\pi i a k}{n}} \sum_{v=0}^{n-1} e^{\frac{2\pi i v}{n}(b - a d)}.
+      \]
+      <p>That geometric series equals \(n\) when \(b - a d \equiv 0 \pmod n\) (constructive interference!) and equals
+        <strong>exactly 0</strong> otherwise! Flip the sign of the Fourier exponent (inverse QFT) and you get
+        \(b + a d \equiv 0\) or \(a + b d \equiv 0\); either way, one non-zero measurement reveals \(d\) via a single
+        modular division. Both factoring and ECDLP are special cases of the <dfn>Abelian Hidden Subgroup Problem</dfn>.</p>
+      <p><strong>2. Logical vs. physical qubits.</strong> Real superconducting or ion-trap qubits lose coherence in
+        microseconds and suffer ~0.1% gate error rates, whereas Shor's algorithm on <code>secp256k1</code> needs
+        hundreds of millions of clean gates. <dfn>Quantum error correction</dfn> (such as the surface code) encodes each
+        reliable <em>logical</em> qubit across hundreds of noisy <em>physical</em> qubits constantly checked for bit
+        and phase flips — which is why ~1,200 logical qubits currently translate into roughly 400,000–500,000 physical
+        qubits (unless lower-error architectures like biased-noise cat qubits pan out).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Shor's algorithm breaks Bitcoin's <code>secp256k1</code> by finding the 2-D hidden period \((d, -1)\) of \(f(u, v) = uG + vQ\) with a 2-D QFT.</li>
+      <li>Because qubit count scales with key bit-length, 256-bit ECC actually requires <em>fewer</em> logical qubits (\(\le 1{,}200\text{–}1{,}450\)) than RSA-2048.</li>
+      <li>Hardware is still far from that threshold (15-bit record vs. 256 bits), and Shor only applies when a public key \(Q\) is actually exposed — leaving hashed addresses and mining to chapter 11 (Grover's algorithm).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="10" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Why is \(f(u, v) = uG + vQ\) (where \(Q = dG\)) periodic in two dimensions?</p>
+      <ol class="opts">
+        <li>Because elliptic curves only have 15 points.</li>
+        <li>Because shifting \((u, v)\) by \((+d, -1)\) leaves the sum unchanged: \((u + d)G + (v - 1)dG = uG + vQ\).</li>
+        <li>Because \(G\) and \(Q\) are always prime numbers.</li>
+        <li>Because SHA-256 repeats every \(d\) blocks.</li>
+      </ol>
+      <p class="explain">Adding \(d\) to \(u\) adds \(+dG\), while subtracting \(1\) from \(v\) subtracts \(Q = dG\) — they cancel identically! That creates parallel repeating stripes whose slope directly encodes the private key \(d\).</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Compared to breaking RSA-2048 with Shor's algorithm, roughly how many qubits does breaking Bitcoin's 256-bit <code>secp256k1</code> key require according to 2025–2026 papers?</p>
+      <ol class="opts">
+        <li>About 100 times more qubits, because elliptic curves are newer than RSA.</li>
+        <li>Zero qubits — <code>secp256k1</code> is immune to Shor's algorithm.</li>
+        <li>Fewer qubits (roughly \(\le 1{,}200\text{–}1{,}450\) logical / &lt;500K physical for <code>secp256k1</code> vs. &lt;1M physical for RSA-2048), because quantum qubit count scales with key bit-length.</li>
+        <li>Exactly 15 qubits, which is why the 2026 record already broke Bitcoin.</li>
+      </ol>
+      <p class="explain">Elliptic-curve keys are 8× shorter in bits (256 vs. 2048), so Shor's circuit needs fewer logical qubits — Google Quantum AI's March 2026 estimate is \(\le 1{,}200\text{–}1{,}450\) logical / &lt;500,000 physical qubits, still far beyond the 2026 15-bit record.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

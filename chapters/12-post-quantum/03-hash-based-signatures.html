@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hash-based signatures: Lamport and Winternitz · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How to build quantum-resistant digital signatures from nothing but SHA-256: Lamport one-time signatures, why key reuse is fatal, Winternitz chains, and Merkle trees (SLH-DSA & SHRINCS).">
+  <meta property="og:title" content="Hash-based signatures: Lamport and Winternitz · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How to build quantum-resistant digital signatures from nothing but SHA-256: Lamport one-time signatures, why key reuse is fatal, Winternitz chains, and Merkle trees (SLH-DSA & SHRINCS).">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="12" data-lesson="3">
+<main>
+  <h1>Hash-based signatures: Lamport and Winternitz</h1>
+  <p class="lede">What if you don't want to trust elliptic curves <em>or</em> lattices — only SHA-256? Leslie Lamport figured out how in 1979, on half a napkin.</p>
+
+  <h2 id="lamport">Lamport's napkin miracle (1979)</h2>
+  <p>We already proved in chapter 11 that SHA-256 survives quantum computers (Grover only brings it from \(2^{256}\) to
+    \(2^{128}\)). Amazingly, you can build a full <span class="t-pq">post-quantum digital signature</span> using
+    <strong>nothing except SHA-256</strong> — no primes, no curves, no lattices, no fancy algebra at all.</p>
+  <p>Here is the entire recipe for a <dfn>Lamport one-time signature</dfn>:</p>
+  <ol>
+    <li><strong>Private key (16,384 bytes):</strong> generate <strong>256 pairs</strong> of random 32-byte secrets —
+      one pair \((s_{i,0}, s_{i,1})\) for each of the 256 bits of a SHA-256 message digest. That's 512 random numbers
+      in total.</li>
+    <li><strong>Public key (16,384 bytes):</strong> hash every single secret once with SHA-256:
+      \(p_{i,0} = \text{SHA-256}(s_{i,0})\) and \(p_{i,1} = \text{SHA-256}(s_{i,1})\). (To make a tiny 32-byte
+      address, just publish \(\text{SHA-256}(pk)\) and reveal \(pk\) when you spend.)</li>
+    <li><strong>Sign (8,192 bytes):</strong> hash your message to get 256 bits \(b_0, b_1, \dots, b_{255}\). For each
+      position \(i\), reveal \(s_{i,0}\) if \(b_i = 0\), or reveal \(s_{i,1}\) if \(b_i = 1\).</li>
+    <li><strong>Verify:</strong> hash the message yourself to get its 256 bits, hash each of the 256 revealed secrets,
+      and check that every one matches the corresponding public value \(p_{i, b_i}\).</li>
+  </ol>
+  <p>Why can't a forger sign a different message? Because changing even one character flips roughly 128 bits of the
+    SHA-256 digest — so the forger would have to reveal ~128 secrets you <em>never</em> published, which means
+    inverting SHA-256!</p>
+
+  <h2 id="one-time-trap">The catch: sign twice, lose your key</h2>
+  <p>Notice what happened when you signed one message: you published <strong>half</strong> (256 of 512) of your private
+    secrets! Now suppose you get careless and sign a <em>second</em> different message with the exact same Lamport key.</p>
+  <p>On average, the two messages' SHA-256 hashes disagree in <strong>128 out of 256 bit positions</strong>. At every
+    single one of those 128 positions, the attacker now holds <em>both</em> \(s_{i,0}\) and \(s_{i,1}\)! Those 128 bits
+    are completely free for the attacker to forge; only ~128 bits remain pinned. Sign a third message and pinned bits
+    drop to ~64; sign five or six messages and an attacker can brute-force a valid forgery on a laptop in seconds.</p>
+  <p>Try it live below — watch the 256-bit grid turn red the instant you reuse a key, then switch to the
+    <strong>Winternitz</strong> tab to see how hash chains slash the 8,192-byte signature down to ~2 KB.</p>
+
+  <figure class="widget" data-widget="lamport-demo" aria-labelledby="w-lamp-title">
+    <p class="widget-title" id="w-lamp-title">Lamport &amp; Winternitz one-time signature workbench (real SHA-256)</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs real SHA-256 Lamport and Winternitz signatures from <code>lib/lamport.js</code>. Sign once safely,
+      then click <strong>Sign 2nd message with SAME key!</strong> to see ~128 bit positions leak both secrets. Then
+      compare Winternitz <code>w = 4</code> vs. <code>w = 16</code> in tab 2.</figcaption>
+  </figure>
+
+  <h2 id="winternitz-and-trees">Shrinking and scaling: Winternitz + Merkle trees</h2>
+  <p>Raw Lamport signatures have two headaches: they are huge (8,192 bytes) and strictly one-time. Cryptographers
+    solved both cleanly:</p>
+  <ul>
+    <li><strong>Winternitz OTS (WOTS+):</strong> instead of signing 1 bit per secret, pick a parameter \(w\) (usually
+      \(w = 16\), which signs 4 bits at a time). Hash each secret \(w - 1 = 15\) times to make the public key; to sign a
+      hex digit \(d \in \{0..15\}\), reveal the secret hashed \(d\) times, and the verifier hashes it the remaining
+      \(15 - d\) times to check it lands on the public key! That cuts 256 chains down to 64 message chains plus 3
+      <strong>checksum</strong> chains (67 × 32 = <strong>2,144 bytes</strong> — almost 4× smaller!).</li>
+    <li><strong>Merkle trees (XMSS, SLH-DSA, SHRINCS):</strong> to sign <em>many</em> messages under a single tiny
+      32-byte public key, generate thousands (or billions!) of one-time keys and combine their public keys into a
+      <strong>Merkle tree</strong> (just like Bitcoin blocks do for transactions!). The single 32-byte Merkle root is
+      your public key.</li>
+  </ul>
+
+  <aside class="callout warn">
+    <p><span class="label">Stateful vs. stateless:</span> A plain Merkle tree of one-time keys (like XMSS, RFC 8391) is
+      <strong>stateful</strong> — your wallet must remember which leaves it already spent. Restore an old seed backup
+      without that counter and you could accidentally reuse a leaf! NIST's <strong class="t-pq">SLH-DSA</strong>
+      (FIPS 205, formerly SPHINCS+) avoids state completely with a giant multi-layer "hypertree" and random leaf
+      selection, at the price of a 7,856-byte signature. Bitcoin's draft <strong>SHRINCS</strong> scheme blends the two:
+      a tiny ~500 B stateful fast path for normal spends, plus a ~5.8 KB stateless fallback if you ever restore from a
+      seed phrase!</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why does Winternitz need a checksum? <span class="hint">stopping forward-hashing forgeries</span></summary>
+    <div class="body">
+      <p>Suppose a Winternitz signature with \(w = 16\) signs digit \(d = 5\) by revealing \(H^5(s)\). What stops an
+        attacker from hashing that value two more times to get \(H^7(s)\) and claiming you signed a message whose digit
+        is \(d = 7\)? Without a checksum, <em>nothing</em> — hashing forward is trivial!</p>
+      <p>The checksum \(\sum_i (w - 1 - d_i)\) closes that door completely. Whenever a forger increases <em>any</em>
+        message digit \(d_i\) by hashing forward, the checksum <em>decreases</em> — which forces the forger to walk at
+        least one checksum chain <em>backwards</em>, i.e., invert SHA-256! You can see those exact checksum digits
+        highlighted in amber in Tab 2 of the workbench above (implemented in <code>winternitzDigits()</code> in
+        <code>assets/js/lib/lamport.js</code>).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li><strong>Lamport signatures</strong> build quantum-resistant authentication from nothing but SHA-256, revealing
+        256 of 512 secret preimages per signature (8,192 bytes).</li>
+      <li>Reusing a Lamport key leaks both secrets at ~128 positions per extra message, collapsing security rapidly.</li>
+      <li><strong>Winternitz chains</strong> trade extra hashing for ~4× smaller signatures (with a checksum to prevent
+        forward-hashing forgeries), and <strong>Merkle trees</strong> combine one-time keys into reusable schemes like
+        SLH-DSA (FIPS 205) and SHRINCS.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="12" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>If you accidentally sign <em>two</em> different messages with the same 256-bit Lamport key, roughly how many
+        bit positions now have <strong>both</strong> their 0-secret and 1-secret exposed to an attacker?</p>
+      <ol class="opts">
+        <li>All 256 positions immediately.</li>
+        <li>About 128 positions (where the two SHA-256 digests differ), cutting security roughly from \(2^{256}\) to \(2^{128}\).</li>
+        <li>Only 1 or 2 positions.</li>
+        <li>Zero — hashing protects against key reuse.</li>
+      </ol>
+      <p class="explain">Two independent SHA-256 digests differ in about half (128) of their 256 bits. At every differing
+        position, one signature revealed the 0-secret and the other revealed the 1-secret — giving the attacker free choice
+        on ~128 bits, and each further reuse halves the remaining pinned bits again.</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>In Winternitz OTS (e.g., \(w = 16\)), what is the trade-off of choosing a larger parameter \(w\)?</p>
+      <ol class="opts">
+        <li>Larger \(w\) makes signatures larger and slower.</li>
+        <li>Larger \(w\) allows unlimited key reuse without Merkle trees.</li>
+        <li>Larger \(w\) removes the need for a hash function.</li>
+        <li>Larger \(w\) shrinks signature size (fewer chains), at the cost of doing more SHA-256 hashes during keygen,
+          signing, and verification.</li>
+      </ol>
+      <p class="explain">Each chain encodes \(\log_2 w\) bits, so larger \(w\) needs fewer chains (smaller signature),
+        while each chain grows to length \(w - 1\) hashes (more CPU work).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

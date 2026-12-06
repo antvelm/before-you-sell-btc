@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Public-key cryptography and RSA from scratch in three short lessons: trapdoor padlocks, encrypting and signing (plus textbook malleability), and breaking RSA by factoring n.">
+  <meta property="og:title" content="Chapter 4: Public-key crypto &amp; RSA · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Public-key cryptography and RSA from scratch in three short lessons: trapdoor padlocks, encrypting and signing (plus textbook malleability), and breaking RSA by factoring n.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="4">
+<main>
+  <p class="kicker">Chapter 4 · <span class="tag classical">classical</span></p>
+  <h1>Public-key crypto &amp; RSA</h1>
+  <p class="lede">For two thousand years, keeping a secret meant meeting in a dark alley first to swap a shared key.
+    Then in 1977 three mathematicians turned clock arithmetic and two secret primes into a padlock anyone can snap shut,
+    and only one key can open.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>Public-key crypto splits one key into two:</strong> a public key you publish openly (to lock messages
+        or verify signatures) and a private key you guard with your life (to unlock or sign).</li>
+      <li><strong>RSA builds its trapdoor out of multiplying two secret primes \(p\) and \(q\).</strong>
+        Multiplying \(n = p \cdot q\) is instant; recovering \(p\) and \(q\) from \(n\) is classically brutal —
+        yet knowing \(p\) and \(q\) gives you \(\varphi(n) = (p-1)(q-1)\) and the secret exponent \(d = e^{-1} \bmod \varphi(n)\).</li>
+      <li><strong>Factoring \(n\) breaks RSA completely — and <span class="t-quantum">Shor's algorithm</span> factors
+        \(n\) in polynomial time.</strong> That is why RSA falls to a large quantum computer, and why real systems also
+        need randomized padding (OAEP/PSS) even against classical attackers.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> Bitcoin does <em>not</em> use RSA — its keys and
+      signatures would be 6 to 12 times larger for the same security! Even so, RSA is the clearest blueprint of how
+      public-key trapdoors and digital signatures work, and why <span class="t-quantum">quantum period-finding</span>
+      destroys both RSA and Bitcoin's elliptic curves for the same deep reason.</p>
+  </section>
+
+  <p>Three short lessons of 5 to 10 minutes each. Every widget runs our own vector-tested BigInt RSA code right in
+    your browser: you will assemble keys from primes, encrypt, sign, forge a textbook-RSA payment without the private
+    key, and crack toy RSA keys live by factoring \(n\).</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

@@ -294,7 +294,7 @@ export function mount(host, opts = {}) {
     if (S.found) { readout.textContent = `The guesser already found x = ${fmt(S.guess)}. Pick a new x to try again.`; return; }
     let busy = 0; // milliseconds actually spent guessing (not waiting for frames)
     const startGuess = S.guess;
-    const limit = S.p - 1;
+    const limit = S.p;
     readout.textContent = 'Guessing at full speed…';
     const { g, p, y } = S;
     const step = () => {

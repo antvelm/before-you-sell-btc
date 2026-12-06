@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polynomial roads vs. exponential walls · Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why polynomial growth stays manageable while exponential growth hits a cosmic wall, why faster hardware barely dents 2^n, and how Grover and Shor change the curve.">
+  <meta property="og:title" content="Polynomial roads vs. exponential walls · Chapter 3: Hard problems &amp; P vs NP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why polynomial growth stays manageable while exponential growth hits a cosmic wall, why faster hardware barely dents 2^n, and how Grover and Shor change the curve.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="3" data-lesson="3">
+<main>
+  <h1>Polynomial roads vs. exponential walls</h1>
+  <p class="lede">For tiny inputs, an exponential curve looks harmless. Then you slide \(n\) past 64, and the numbers outlive the stars.</p>
+
+  <h2 id="numbers-first">Let the numbers speak first</h2>
+  <p>Imagine a respectable laptop cranking through <strong>1 billion (\(10^9\)) operations per second</strong>. Compare five algorithms as the key size \(n\) grows from 16 bits to Bitcoin's 256 bits:</p>
+
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden">Operations and runtime at 1 billion ops per second</caption>
+      <thead>
+        <tr><th scope="col">Key size \(n\)</th><th scope="col">\(n^2\) (polynomial)</th><th scope="col">\(n^3\) (polynomial)</th><th scope="col">\(2^{n/2}\) (exponential)</th><th scope="col">\(2^n\) (exponential)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>16 bits</td><td>256 (&lt; 1 µs)</td><td>4,096 (4 µs)</td><td>256 (&lt; 1 µs)</td><td>65,536 (66 µs)</td></tr>
+        <tr><td>64 bits</td><td>4,096 (4 µs)</td><td>262,144 (0.3 ms)</td><td>\(4.3 \times 10^9\) (4.3 s)</td><td>\(1.8 \times 10^{19}\) (585 yr)</td></tr>
+        <tr><td>128 bits</td><td>16,384 (16 µs)</td><td>\(2.1 \times 10^6\) (2 ms)</td><td>\(1.8 \times 10^{19}\) (585 yr)</td><td>\(3.4 \times 10^{38}\) (\(10^{22}\) yr)</td></tr>
+        <tr><td><strong>256 bits</strong></td><td><strong>65,536 (66 µs)</strong></td><td><strong>\(1.68 \times 10^7\) (17 ms)</strong></td><td><strong>\(3.4 \times 10^{38}\) (\(10^{22}\) yr)</strong></td><td><strong>\(1.16 \times 10^{77}\) (\(10^{60}\) yr)</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Pause and stare at the bottom row. The universe is roughly <strong>\(1.38 \times 10^{10}\) years</strong> old (13.8 billion years). At \(n = 256\):</p>
+  <ul>
+    <li>A <strong>polynomial</strong> algorithm like \(n^3\) finishes before you can blink — <strong>17 milliseconds</strong>.</li>
+    <li>Even the "half-exponent" curve \(2^{n/2}\) — which is what both Bitcoin's best classical elliptic-curve attack and <span class="t-quantum">Grover's algorithm</span> against SHA-256 achieve — still needs roughly <strong>a trillion times the age of the universe</strong>.</li>
+  </ul>
+
+  <h2 id="interactive">Play with the wall</h2>
+  <p>Drag the input-size slider \(n\) below, switch between <strong>Log scale</strong> and <strong>Linear scale</strong>, and try upgrading your attacker from a laptop to the <strong>entire global Bitcoin mining network</strong> (\(10^{21}\) hashes/second):</p>
+
+  <figure class="widget" data-widget="growth-curves" aria-labelledby="w-gc-title">
+    <p class="widget-title" id="w-gc-title">Polynomial roads vs. exponential walls</p>
+    <div class="widget-host"></div>
+    <figcaption>On a linear scale, \(2^n\) blasts straight through the roof around \(n = 15\). Switch to log scale to see all the way to \(n = 256\): straight lines on a log plot mean exponential growth, while polynomial curves bend flat near the floor.</figcaption>
+  </figure>
+
+  <h2 id="hardware">Why Moore's Law cannot climb an exponential wall</h2>
+  <p>A common worry goes: <em>"Sure, \(2^{128}\) is huge today — but computers keep getting faster! Won't future chips crack it?"</em></p>
+  <p>Do the math. Suppose engineers build a chip <strong>1,000 times faster</strong> than today's fastest supercomputer. Since \(1000 \approx 2^{10}\), that thousand-fold leap only shaves <strong>10 bits</strong> off a \(2^n\) brute-force attack:</p>
+  \[ \frac{2^{128}}{1024} = \frac{2^{128}}{2^{10}} = 2^{118}. \]
+  <p>Even if you turned the entire planet into silicon running a <em>trillion</em> times faster (\(2^{40}\)), you would only knock 40 bits off the exponent — and a defender could erase your entire planetary supercomputer simply by making the key 40 bits longer, costing honest users an extra microsecond.</p>
+  <p>That is the real divide between hardware upgrades and algorithmic breakthroughs:</p>
+  <ul>
+    <li><strong>Better hardware</strong> divides the runtime by a constant factor. Against an exponential wall, that barely moves the needle.</li>
+    <li><strong><span class="t-quantum">Grover's algorithm</span></strong> cuts the exponent in half: \(2^n \to 2^{n/2}\). For 256-bit SHA-256, \(2^{128}\) is <em>still</em> an exponential wall.</li>
+    <li><strong><span class="t-quantum">Shor's algorithm</span></strong> changes the <em>shape of the curve</em> — dropping factoring and discrete logs from exponential/sub-exponential all the way down to polynomial \(O(n^3)\). You walk straight off the cliff into milliseconds (or hours, accounting for quantum error correction).</li>
+  </ul>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: sub-exponential growth — why RSA needs 3072 bits where Bitcoin uses 256 <span class="hint">L-notation &amp; GNFS</span></summary>
+    <div class="body">
+      <p>Between polynomial roads (\(n^c\)) and pure exponential walls (\(2^{cn}\)) lies a tricky middle speed called <strong>sub-exponential</strong> growth. Number theorists write it with \(L\)-notation for an integer \(N\) of bit length \(n \approx \log_2 N\):</p>
+      \[ L_N[\alpha, c] = \exp\!\Big(c \, (\ln N)^\alpha (\ln \ln N)^{1-\alpha}\Big). \]
+      <ul>
+        <li>When \(\alpha = 0\), \(L_N[0, c] = (\ln N)^c\) — pure <strong>polynomial</strong> in the bit length \(n\).</li>
+        <li>When \(\alpha = 1\), \(L_N[1, c] = N^c = 2^{c n \ln 2}\) — pure <strong>exponential</strong> in the bit length \(n\).</li>
+        <li>For factoring RSA moduli, the best classical algorithm — the <strong>General Number Field Sieve (GNFS)</strong> — achieves \(\alpha = \tfrac{1}{3}\) with \(c \approx 1.923\).</li>
+      </ul>
+      <p>Because \(\alpha = 1/3\) grows <em>much</em> slower than a full exponential, RSA keys have to be dramatically wider to match a 256-bit elliptic curve (where no sub-exponential classical attack is known, so the best classical attack stays at pure exponential \(2^{n/2} = 2^{128}\)). That is why NIST equates <strong>128 bits of classical security</strong> with <strong>256-bit ECC</strong> (Bitcoin) or <strong>3072-bit RSA</strong> — a 12× key-size advantage we will appreciate as soon as we build RSA in Chapter 4.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Polynomial curves (\(n, n^2, n^3\)) stay in milliseconds even at \(n = 256\); exponential curves (\(2^{n/2}, 2^n\)) outlive the universe.</li>
+      <li>Making hardware 1,000× faster only removes ~10 bits from an exponential attack — defenders beat hardware speedups effortlessly by adding a few bits.</li>
+      <li>The quantum threat to Bitcoin isn't "quantum chips have a faster clock speed" — it's that Shor's algorithm changes the complexity class from exponential to polynomial, whereas Grover only halves the exponent.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="3" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>An attacker upgrades to a cluster that is 1,024 times faster. How much does that shrink the bit security of a \(2^n\) brute-force problem?</p>
+      <ol class="opts">
+        <li>It cuts the key size \(n\) in half.</li>
+        <li>It subtracts 10 bits (from \(2^n\) down to \(2^{n-10}\)).</li>
+        <li>It turns the problem from exponential into polynomial.</li>
+        <li>It divides \(n\) by 1,024.</li>
+      </ol>
+      <p class="explain">Because \(1024 = 2^{10}\), dividing \(2^n\) by \(1024\) leaves \(2^{n-10}\). A 1,024× hardware jump only costs 10 bits of security — which is why exponential walls shrug off hardware improvements.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why is Shor's algorithm catastrophic for 256-bit elliptic-curve keys while Grover's algorithm is mostly a shrug for 256-bit SHA-256?</p>
+      <ol class="opts">
+        <li>Grover's algorithm only works on prime numbers.</li>
+        <li>Shor's algorithm runs on classical GPUs, whereas Grover requires quantum hardware.</li>
+        <li>Shor's algorithm turns an exponential problem into a polynomial one (\(O(n^3)\)), while Grover only turns \(2^n\) into \(2^{n/2}\) — still an exponential wall (\(2^{128}\)).</li>
+        <li>SHA-256 is an NP-complete problem, so quantum computers cannot run on it at all.</li>
+      </ol>
+      <p class="explain">Changing the complexity class from exponential to polynomial (Shor) collapses 256-bit keys into feasible runtimes. Halving the exponent (Grover) moves SHA-256 from \(2^{256}\) to \(2^{128}\), which remains astronomically out of reach.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secp256k1 and why Bitcoin uses 256-bit keys · Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Scalar multiplication k·G by double-and-add, the elliptic-curve discrete log problem, and a live sandbox on Bitcoin's real secp256k1 curve.">
+  <meta property="og:title" content="secp256k1 and why Bitcoin uses 256-bit keys · Chapter 6: Elliptic curves · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Scalar multiplication k·G by double-and-add, the elliptic-curve discrete log problem, and a live sandbox on Bitcoin's real secp256k1 curve.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="6" data-lesson="3">
+<main>
+  <h1>secp256k1 and why Bitcoin uses 256-bit keys</h1>
+  <p class="lede">We now have all the pieces. Put a generator point \(G\) on \(y^2 \equiv x^3 + 7 \pmod p\), add it to itself \(k\) times, and out pops a real Bitcoin public key.</p>
+
+  <h2 id="scalar-mult">Repeated addition: \(Q = k \cdot G\)</h2>
+  <p>In Chapter 5, Diffie–Hellman took a generator number \(g\) and multiplied it by itself \(x\) times to get
+    \(g^x \bmod p\). On an elliptic curve, our group operation is written as <strong>addition</strong> instead of
+    multiplication, so doing it \(k\) times is called <dfn>scalar multiplication</dfn>:</p>
+  \[ Q = k \cdot G = \underbrace{G + G + \dots + G}_{k \text{ times}}. \]
+  <p>Notice the exact dictionary between Chapter 5 and Chapter 6:</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Concept</th><th scope="col">Prime clock (Chapter 5)</th><th scope="col">Elliptic curve (Chapter 6)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Generator</td><td>Base number \(g\)</td><td>Base point \(G = (x_G, y_G)\)</td></tr>
+        <tr><td>Private key</td><td>Secret exponent \(a\)</td><td>Secret scalar \(k\)</td></tr>
+        <tr><td>Public key</td><td>\(A = g^a \bmod p\)</td><td>\(Q = k \cdot G\)</td></tr>
+        <tr><td>Fast forward algorithm</td><td>Square-and-multiply</td><td><strong>Double-and-add</strong></td></tr>
+        <tr><td>Hard reverse problem</td><td>Discrete log (DLP)</td><td><strong>Elliptic-curve DLP (ECDLP)</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Just like square-and-multiply, <strong>double-and-add</strong> reads the binary bits of \(k\) from left to right.
+    For \(k = 13 = 1101_2\), you don’t do 12 additions — you compute \(G \to 2G \to 3G \to 6G \to 12G \to 13G\) in just
+    <strong>3 doublings and 2 additions</strong>. For a 256-bit Bitcoin private key, it takes at most ~255 doublings
+    and ~128 additions on average — finished in a few milliseconds even in plain JavaScript!</p>
+
+  <h2 id="playground">Hop on the toy curve — then run real <code>secp256k1</code></h2>
+  <p>First play with <strong>Part 1</strong> to watch \(1G, 2G, 3G, \dots, kG\) bounce unpredictably across our
+    97-hour clock (and hit \(\infty\) at \(k = 79\)). Then scroll to <strong>Part 2</strong> to run the exact same
+    <code>scalarMult</code> function on Bitcoin’s real 256-bit curve <code>secp256k1</code>:</p>
+
+  <figure class="widget" data-widget="ec-scalar-hop" aria-labelledby="w-echop-title">
+    <p class="widget-title" id="w-echop-title">Scalar multiplication: toy hopping &amp; real secp256k1 sandbox</p>
+    <div class="widget-host"></div>
+    <figcaption>Part 1 shows why reversing \(k \cdot G\) is hard: consecutive multiples scatter across the entire
+      clock with no clue how many hops were taken. Part 2 runs real <code>secp256k1</code> math — try \(k = 1\),
+      \(k = 2\), and a random 256-bit key!</figcaption>
+  </figure>
+
+  <h2 id="why-256">Meet Bitcoin’s curve: <code>secp256k1</code></h2>
+  <p>In 2009, Satoshi Nakamoto picked a curve from the SEC 2 standard called <code>secp256k1</code>:</p>
+  <ul>
+    <li><strong>Equation:</strong> \(y^2 \equiv x^3 + 7 \pmod p\) (just \(a = 0, b = 7\)!).</li>
+    <li><strong>Field prime:</strong> \(p = 2^{256} - 2^{32} - 977\) (a 78-digit prime, chosen close to \(2^{256}\) for
+      blazing-fast modular reduction).</li>
+    <li><strong>Group order:</strong> \(n \approx 1.158 \times 10^{77}\) (also prime, so \(n \cdot G = \infty\) and
+      every non-zero point generates the full group).</li>
+    <li><strong>Compressed public key:</strong> because \(y\) is uniquely pinned down by \(x\) plus a single parity bit
+      (even or odd), Bitcoin stores a public key in just <strong>33 bytes</strong> (<code>02</code> or <code>03</code> followed by the
+      32-byte \(x\)-coordinate).</li>
+  </ul>
+  <p>Remember Chapter 5’s big punchline: plain mod-\(p\) Diffie–Hellman and RSA fall to sub-exponential factoring /
+    index calculus attacks, so they need <strong>2048–3072 bit keys</strong> (256–384 bytes) for ~128-bit classical
+    security. On <code>secp256k1</code>, no index calculus shortcut is known — the best
+    <span class="t-classical">classical</span> attack (Pollard’s rho) still takes roughly \(\sqrt{n} \approx 2^{128}\)
+    curve operations. That gives Bitcoin full <strong>128-bit classical security</strong> in a crisp <strong>33-byte</strong>
+    public key — nearly 10× smaller on a blockchain where every byte costs real fees.</p>
+
+  <aside class="callout warn">
+    <p><span class="label">The quantum shadow ahead:</span> notice I kept saying <em>classical</em> security!
+      Elliptic curves dodge index calculus, which makes them far tighter than RSA against ordinary computers.
+      Against a large fault-tolerant <span class="t-quantum">quantum</span> computer running Shor’s algorithm
+      (chapter 10), however, <code>secp256k1</code>’s compact 256-bit group is actually <em>not</em> safer than RSA —
+      in fact, breaking a 256-bit elliptic curve needs slightly fewer logical qubits than factoring a 2048-bit RSA
+      key. That is the exact tension behind the “December 2026 scare” we started with!</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why <code>secp256k1</code> instead of NIST’s <code>P-256</code>? <span class="hint">nothing-up-my-sleeve constants</span></summary>
+    <div class="body">
+      <p>Most of the web (TLS / HTTPS) uses NIST’s <code>secp256r1</code> (also called <code>P-256</code>), whose
+        equation \(y^2 = x^3 - 3x + b\) uses a seemingly random 256-bit constant \(b\) derived by hashing a mysterious
+        seed whose origin was never publicly explained. Years later, after the Dual_EC_DRBG backdoor scandal, many
+        cryptographers grew suspicious of unexplained “random” curve parameters.</p>
+      <p><code>secp256k1</code> is a <strong>Koblitz curve</strong>: its constants are chosen by a tiny, rigid rule —
+        set \(a = 0\) and pick the smallest positive \(b\) that yields a secure curve of prime order (\(b = 7\)).
+        There is zero wiggle room to sneak a hidden trapdoor into the number 7! As a bonus, curves with \(a = 0\)
+        admit a clever algebraic symmetry (the GLV endomorphism) that lets Bitcoin Core verify signatures roughly
+        20–30% faster.</p>
+      <p>We still don’t know for certain why Satoshi picked <code>secp256k1</code> over <code>P-256</code>, since he
+        never explained the choice — but whether by foresight or luck, it turned out to be one of the cleanest curve
+        choices in applied cryptography.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Scalar multiplication \(Q = k \cdot G\) uses double-and-add to compute a Bitcoin public key in ~380 point
+        operations, even when \(k\) has 77 decimal digits.</li>
+      <li>Recovering \(k\) from \(Q\) is the Elliptic Curve Discrete Logarithm Problem (ECDLP), whose best known
+        classical attack costs ~\(2^{128}\) steps on <code>secp256k1</code>.</li>
+      <li>Because elliptic curves resist index calculus, Bitcoin gets 128-bit classical security from compact 32-byte
+        private keys and 33-byte compressed public keys.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="6" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>A Bitcoin wallet picks a random 256-bit private key \(k\) and computes the public key \(Q = k \cdot G\) on <code>secp256k1</code>. Roughly how many elliptic-curve operations does double-and-add need?</p>
+      <ol class="opts">
+        <li>About \(2^{128}\) point operations</li>
+        <li>A few hundred point operations (~255 doublings and ~128 additions on average)</li>
+        <li>About \(2^{256}\) point additions</li>
+        <li>Exactly 79 point operations</li>
+      </ol>
+      <p class="explain">Double-and-add walks the 256 binary bits of \(k\): one doubling per bit after the first, plus
+        one addition whenever a bit is 1 (about half the bits on average) — roughly 380 operations total, which runs in
+        milliseconds. \(2^{128}\) is the cost of <em>reversing</em> it classically with Pollard’s rho.</p>
+    </div>
+
+    <div class="q" data-answer="0">
+      <p>Why can a compressed Bitcoin public key on <code>secp256k1</code> be stored in 33 bytes instead of 65 bytes (both \(x\) and \(y\))?</p>
+      <ol class="opts">
+        <li>Given \(x\), the curve equation \(y^2 \equiv x^3 + 7 \pmod p\) leaves only two possible \(y\) values (one even, one odd), so a 1-byte prefix (<code>02</code> or <code>03</code>) plus the 32-byte \(x\) uniquely determines \(y\).</li>
+        <li>Bitcoin throws away the \(y\)-coordinate completely because \(y\) is always equal to 7.</li>
+        <li>ZIP compression shrinks 65 random bytes down to 33 bytes.</li>
+        <li>All Bitcoin public keys have \(y = 0\).</li>
+      </ol>
+      <p class="explain">Since \(p\) is an odd prime, the two square roots \(y\) and \(p - y\) always have opposite
+        parity (one even, one odd). Storing <code>02</code> (even \(y\)) or <code>03</code> (odd \(y\)) plus the 32-byte \(x\)-coordinate
+        lets any node recover the exact \(y\) with one modular square root.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

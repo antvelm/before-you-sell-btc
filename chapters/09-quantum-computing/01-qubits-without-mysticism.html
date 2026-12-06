@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qubits without the mysticism · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What a qubit actually is: two complex amplitudes, the Born rule, single-qubit gates, and measurement collapse — with zero parallel-universe hype.">
+  <meta property="og:title" content="Qubits without the mysticism · Chapter 9: Quantum computing for skeptics &amp; P vs BQP · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What a qubit actually is: two complex amplitudes, the Born rule, single-qubit gates, and measurement collapse — with zero parallel-universe hype.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="9" data-lesson="1">
+<main>
+  <h1>Qubits without the mysticism</h1>
+  <p class="lede">Pop science says a qubit is "0 and 1 at the same time." That sentence has confused a generation.
+    Here is what is actually inside the box: two numbers.</p>
+
+  <h2 id="from-coins-to-qubits">Three flavours of bit</h2>
+  <p>Start with an ordinary <span class="t-classical">classical bit</span>: a switch that is either 0 or 1. Simple,
+    boring, runs the world.</p>
+  <p>Next, imagine a <strong>probabilistic bit</strong> — a coin sitting under a cup. Before you lift the cup, maybe
+    there is a 64% chance it is 0 and a 36% chance it is 1. We can write that state as a pair of numbers \((0.64,\; 0.36)\).
+    Both numbers are non-negative, and they add up to 1.</p>
+  <p>Now replace those two probabilities with two numbers that are allowed to be <em>negative</em> — in fact,
+    <em>complex</em>. For example, \((0.8,\; -0.6)\). Notice what happens when you square them:
+    \(0.8^2 + (-0.6)^2 = 0.64 + 0.36 = 1\). Congratulations: you just invented a <span class="t-quantum">qubit</span>.</p>
+
+  <h2 id="amplitudes">Amplitudes, kets, and the Born rule</h2>
+  <p>Physicists write a qubit's state using Paul Dirac's cosy bracket notation, called a <dfn>ket</dfn>:</p>
+  \[ |\psi\rangle = \alpha |0\rangle + \beta |1\rangle, \qquad |\alpha|^2 + |\beta|^2 = 1. \]
+  <p>Here \(|0\rangle\) and \(|1\rangle\) are just labels for the two basis outcomes — think of them as the unit vectors
+    \(\binom{1}{0}\) and \(\binom{0}{1}\). The complex numbers \(\alpha\) and \(\beta\) are called
+    <dfn>amplitudes</dfn>. They are <em>not</em> probabilities themselves; they are square-root-like arrows with both a
+    length and a direction (phase).</p>
+  <p>When you finally <strong>measure</strong> the qubit, nature converts amplitudes into ordinary probabilities using
+    the <dfn>Born rule</dfn>:</p>
+  <ul>
+    <li>You see <code>0</code> with probability \(|\alpha|^2\), and the qubit immediately snaps ("collapses") to \(|0\rangle\).</li>
+    <li>You see <code>1</code> with probability \(|\beta|^2\), and the qubit immediately snaps to \(|1\rangle\).</li>
+  </ul>
+  <p>Look closely at the two states
+    \(|+\rangle = \tfrac{1}{\sqrt{2}}|0\rangle + \tfrac{1}{\sqrt{2}}|1\rangle\) and
+    \(|-\rangle = \tfrac{1}{\sqrt{2}}|0\rangle - \tfrac{1}{\sqrt{2}}|1\rangle\).
+    Square both amplitudes: \((1/\sqrt{2})^2 = 0.5\) and \((-1/\sqrt{2})^2 = 0.5\). If you measure them right away,
+    both behave like a 50/50 coin. Yet they are <em>completely different states</em>, because that minus sign changes
+    what happens next when another gate mixes the two amplitudes together.</p>
+
+  <h2 id="gates">Gates are just rotations</h2>
+  <p>Before you measure, you can transform a qubit by applying <dfn>quantum gates</dfn> — 2×2 matrices that preserve
+    \(|\alpha|^2 + |\beta|^2 = 1\). Geometrically, every pure single-qubit state sits on the surface of a unit globe
+    called the <dfn>Bloch sphere</dfn> (north pole \(= |0\rangle\), south pole \(= |1\rangle\), equator \(=\) 50/50
+    superpositions with different phases), and every single-qubit gate is a rigid rotation of that globe:</p>
+  <ul>
+    <li><strong><code>X</code> (NOT):</strong> flips north and south — swaps \(|0\rangle \leftrightarrow |1\rangle\).</li>
+    <li><strong><code>H</code> (Hadamard):</strong> turns \(|0\rangle\) into \(|+\rangle\) and \(|1\rangle\) into \(|-\rangle\).</li>
+    <li><strong><code>Z</code>, <code>S</code>, <code>T</code> (phase gates):</strong> leave probabilities untouched while rotating the phase arrow of \(|1\rangle\) by \(180^\circ\), \(90^\circ\), or \(45^\circ\).</li>
+  </ul>
+  <p>Try poking a real simulated qubit below. Apply <code>H</code>, then <code>Z</code>, then <code>H</code> again —
+    watch where the arrow lands!</p>
+
+  <figure class="widget" data-widget="qubit-bloch" aria-labelledby="w-qb-title">
+    <p class="widget-title" id="w-qb-title">Single-qubit explorer: Bloch sphere, amplitude dials &amp; Born-rule sampler</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: click <strong>Reset |0⟩</strong>, then press <strong>H</strong>, <strong>Z</strong>,
+      <strong>H</strong> in sequence — a phase flip sandwiched between two Hadamards turns into a full bit flip!
+      Then try <strong>Measure 100×</strong> at different <code>RY(θ)</code> angles and watch the histogram track \(|\alpha|^2\) and \(|\beta|^2\).</figcaption>
+  </figure>
+
+  <aside class="callout note">
+    <p><span class="label">Developer mental model:</span> open <code>assets/js/lib/quantum.js</code> in this repo and
+      you will see no mysticism at all — a 1-qubit state is literally two <code>Float64Array</code>s of length 2
+      (<code>re</code> and <code>im</code>), and every gate is a tiny loop multiplying pairs of complex numbers.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: unitary matrices, global phase, and Bloch coordinates <span class="hint">linear algebra</span></summary>
+    <div class="body">
+      <p>Why must quantum gates be <dfn>unitary</dfn> matrices (\(U^\dagger U = I\), where \(U^\dagger\) is the
+        conjugate transpose)? Because total probability must stay 1 for <em>every</em> input state:
+        \(\|U|\psi\rangle\|^2 = \langle\psi|U^\dagger U|\psi\rangle = \langle\psi|\psi\rangle = 1\).
+        One huge consequence is that every quantum gate is <strong>reversible</strong>: its inverse is simply \(U^\dagger\).
+        There is no quantum gate that erases an arbitrary qubit to \(|0\rangle\) without measuring it.</p>
+      <p>Wait — two complex numbers \((\alpha, \beta)\) have 4 real numbers, and \(|\alpha|^2 + |\beta|^2 = 1\) removes
+        only 1 degree of freedom. Why does a qubit fit on a 2-D sphere surface instead of a 3-D one? Because multiplying
+        the <em>entire</em> state by a unit complex number \(e^{i\gamma}\) (a <dfn>global phase</dfn>) changes nothing
+        measurable: \(|e^{i\gamma}\alpha|^2 = |\alpha|^2\). Only the <em>relative phase</em> \(\varphi\) between
+        \(|0\rangle\) and \(|1\rangle\) matters:</p>
+      \[ |\psi\rangle = \cos(\tfrac{\theta}{2})|0\rangle + e^{i\varphi}\sin(\tfrac{\theta}{2})|1\rangle. \]
+      <p>Those two angles \((\theta, \varphi)\) are latitude and longitude on the Bloch sphere, with Cartesian coordinates
+        \(x = 2\operatorname{Re}(\alpha^*\beta)\), \(y = 2\operatorname{Im}(\alpha^*\beta)\), and
+        \(z = |\alpha|^2 - |\beta|^2\) — the exact three lines of code driving the SVG arrow above.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A qubit is a unit vector of two complex amplitudes \((\alpha, \beta)\) with \(|\alpha|^2 + |\beta|^2 = 1\).</li>
+      <li>Measurement returns 0 with probability \(|\alpha|^2\) and 1 with probability \(|\beta|^2\), collapsing the state to the observed outcome.</li>
+      <li>Negative and complex phases don't change immediate measurement probabilities, yet they completely change what subsequent gates produce.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="9" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>A qubit is in the state \(|\psi\rangle = 0.6|0\rangle - 0.8|1\rangle\). If you measure it immediately, what is the probability of seeing <code>1</code>?</p>
+      <ol class="opts">
+        <li>\(-80\%\)</li>
+        <li>\(80\%\)</li>
+        <li>\(64\%\)</li>
+        <li>\(36\%\)</li>
+      </ol>
+      <p class="explain">By the Born rule, probabilities are squared magnitudes: \(|-0.8|^2 = 0.64 = 64\%\) (and \(|0.6|^2 = 36\%\) for <code>0</code>). Probabilities are never negative, and amplitudes are not probabilities directly.</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>Why are \(|+\rangle = \tfrac{1}{\sqrt{2}}(|0\rangle + |1\rangle)\) and \(|-\rangle = \tfrac{1}{\sqrt{2}}(|0\rangle - |1\rangle)\) meaningfully different states even though both give 50/50 when measured immediately?</p>
+      <ol class="opts">
+        <li>Because \(|-\rangle\) holds more classical bits of information than \(|+\rangle\).</li>
+        <li>Because the opposite sign (relative phase) changes how amplitudes add or cancel when another gate like <code>H</code> is applied next.</li>
+        <li>Because \(|-\rangle\) cannot collapse when measured.</li>
+        <li>They aren't meaningfully different; the minus sign is a global phase.</li>
+      </ol>
+      <p class="explain">The minus sign is a <em>relative</em> phase between \(|0\rangle\) and \(|1\rangle\), not a global phase. Apply Hadamard again and \(|+\rangle\) snaps back to \(|0\rangle\) with 100% certainty while \(|-\rangle\) snaps to \(|1\rangle\) with 100% certainty!</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

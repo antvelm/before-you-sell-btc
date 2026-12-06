@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diffie–Hellman on a prime clock · Chapter 5: Diffie–Hellman &amp; the discrete log · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Replace paint with modular powers g^a mod p: run a real Diffie–Hellman key exchange from p = 23 up to a 61-bit prime.">
+  <meta property="og:title" content="Diffie–Hellman on a prime clock · Chapter 5: Diffie–Hellman &amp; the discrete log · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Replace paint with modular powers g^a mod p: run a real Diffie–Hellman key exchange from p = 23 up to a 61-bit prime.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="5" data-lesson="2">
+<main>
+  <h1>Diffie–Hellman on a prime clock</h1>
+  <p class="lede">Swap the paint buckets for modular exponentiation, and a neat party trick turns into real cryptography.</p>
+
+  <h2 id="numbers-first">First, let’s run it with tiny numbers</h2>
+  <p>Put paint aside and grab a 23-hour prime clock (\(p = 23\)) and a public base number \(g = 5\). Both numbers are
+    shouted across the room so Alice, Bob, and Eve all know \(p = 23\) and \(g = 5\).</p>
+  <ol>
+    <li><strong>Alice picks a secret exponent</strong> \(a = 6\), computes
+      \[ A = 5^6 \bmod 23 = 15\,625 \bmod 23 = 8, \]
+      and sends <strong>8</strong> to Bob.</li>
+    <li><strong>Bob picks a secret exponent</strong> \(b = 15\), computes
+      \[ B = 5^{15} \bmod 23 = 19, \]
+      and sends <strong>19</strong> to Alice.</li>
+    <li><strong>Alice takes Bob’s 19 and raises it to her secret 6:</strong>
+      \[ S_{\text{Alice}} = 19^6 \bmod 23 = 2. \]</li>
+    <li><strong>Bob takes Alice’s 8 and raises it to his secret 15:</strong>
+      \[ S_{\text{Bob}} = 8^{15} \bmod 23 = 2. \]</li>
+  </ol>
+  <p>Both landed on <strong>2</strong>! Not a coincidence — it is high-school exponent rules wearing a modular clock:</p>
+  \[ B^a \equiv (g^b)^a \equiv g^{b \cdot a} = g^{a \cdot b} \equiv (g^a)^b \equiv A^b \pmod p. \]
+  <p>Raising to a power is our “mixing” operation. Because ordinary multiplication of exponents commutes
+    (\(a \cdot b = b \cdot a\)), Alice and Bob are guaranteed to reach the exact same number \(g^{ab} \bmod p\),
+    without ever sending \(a\), \(b\), or \(g^{ab}\) over the wire.</p>
+
+  <h2 id="try-it">Run a real exchange</h2>
+  <p>Try the textbook \(p = 23\) example first, then click the <strong>61-bit prime</strong> preset to watch the exact
+    same four-line protocol finish instantaneously on 19-digit numbers using square-and-multiply.</p>
+
+  <figure class="widget" data-widget="dh-exchange" aria-labelledby="w-dh-title">
+    <p class="widget-title" id="w-dh-title">Interactive Diffie–Hellman key exchange (mod p)</p>
+    <div class="widget-host"></div>
+    <figcaption>Notice Eve’s box in the middle: multiplying the intercepted shares \(A \cdot B \bmod p\) gives
+      \(g^{a+b} \bmod p\), <em>not</em> \(g^{ab} \bmod p\). To get the real shared secret, Eve appears to need \(a\)
+      or \(b\).</figcaption>
+  </figure>
+
+  <h2 id="why-eve-stuck">What Eve knows vs. what Eve wants</h2>
+  <p>On the wire, Eve collects four public numbers: \(p\), \(g\), \(A = g^a \bmod p\), and \(B = g^b \bmod p\).
+    From those four numbers, she wants \(S = g^{ab} \bmod p\).</p>
+  <ul>
+    <li>Can she multiply \(A\) and \(B\)? That gives \(g^a \cdot g^b = g^{a+b} \bmod p\) — addition in the exponent,
+      not multiplication. Wrong answer!</li>
+    <li>Can she take \(A^B \bmod p\)? That gives \(g^{a \cdot g^b}\), gibberish.</li>
+    <li>The only general way anyone knows to crack it is to <strong>recover \(a\) from \(A = g^a \bmod p\)</strong>
+      (or \(b\) from \(B\)), and then compute \(B^a \bmod p\) just like Alice did.</li>
+  </ul>
+  <p>That “recover the exponent from the modular power” puzzle is the <dfn>discrete logarithm problem</dfn>, and we are
+    about to attack it head-on in the next lesson.</p>
+
+  <aside class="callout note">
+    <p><span class="label">Forward secrecy in the wild:</span> every time your browser opens an HTTPS site today,
+      it runs an <em>ephemeral</em> Diffie–Hellman exchange (usually on an elliptic curve, ECDHE) with fresh random
+      secrets \(a\) and \(b\) that are deleted the second the session ends. Even if someone records all your encrypted
+      traffic today and steals the server’s long-term key next year, they still can’t decrypt past sessions — unless
+      a future quantum computer solves the discrete log directly.</p>
+  </aside>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: choosing a good \(p\) and \(g\) (generators &amp; safe primes) <span class="hint">why not every base works</span></summary>
+    <div class="body">
+      <p>Try setting \(p = 23\) and \(g = 2\) vs \(g = 5\) in your head. On a 23-hour clock there are 22 non-zero hours
+        (\(1, 2, \dots, 22\)). The powers of \(g = 5\) visit <strong>all 22</strong> non-zero hours before repeating
+        back to 1, so we call 5 a <dfn>generator</dfn> (or primitive root) modulo 23.</p>
+      <p>Now try \(g = 2\) modulo 23: \(2^1 = 2, 2^2 = 4, \dots, 2^{11} = 2048 \equiv 1 \pmod{23}\). It only visits
+        11 hours — half the clock! Worse still, if someone picked a bad base with a tiny cycle of length 2 (like
+        \(g = 22 \equiv -1\)), then \(A\) could only ever be 1 or 22, and Eve would guess the shared secret on her
+        first try.</p>
+      <p>Real-world Diffie–Hellman therefore picks a <dfn>safe prime</dfn> \(p = 2q + 1\) where \(q\) is also prime (like
+        \(23 = 2 \cdot 11 + 1\)), and chooses \(g\) so its cycle has huge prime order \(q\) (or full order \(2q\)).
+        That also blocks the <dfn>Pohlig–Hellman attack</dfn>, which breaks discrete logs whenever \(p - 1\) factors
+        into tiny primes.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>In mod-\(p\) Diffie–Hellman, Alice sends \(A = g^a \bmod p\), Bob sends \(B = g^b \bmod p\), and both compute
+        the identical shared secret \(S = B^a \equiv A^b \equiv g^{ab} \pmod p\).</li>
+      <li>Both sides run fast square-and-multiply (a few hundred multiplications even for giant keys), while Eve only
+        sees \(p, g, A, B\).</li>
+      <li>Multiplying \(A \cdot B \bmod p\) only gives \(g^{a+b} \bmod p\), leaving Eve facing the discrete logarithm
+        problem.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="5" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>On the clock \(p = 23\) with \(g = 5\), Alice picks \(a = 6\) (sending \(A = 8\)) and Bob picks \(b = 15\)
+        (sending \(B = 19\)). Why do Alice’s \(19^6 \bmod 23\) and Bob’s \(8^{15} \bmod 23\) give the same answer 2?</p>
+      <ol class="opts">
+        <li>Because \((5^{15})^6 \equiv 5^{90} \equiv (5^6)^{15} \pmod{23}\): multiplying exponents commutes.</li>
+        <li>Because \(8 + 19 \equiv 2 \pmod{23}\) after dividing by 13.</li>
+        <li>Because every power of 5 modulo 23 eventually equals 2 after six steps.</li>
+        <li>Because Alice and Bob secretly share \(a + b = 21\) before starting.</li>
+      </ol>
+      <p class="explain">By the laws of exponents, \((g^b)^a = g^{ab} = (g^a)^b\), and modular arithmetic preserves
+        congruences through every multiplication, so both sides compute \(5^{90} \bmod 23 = 2\).</p>
+    </div>
+
+    <div class="q" data-answer="3">
+      <p>Eve intercepts \(A = g^a \bmod p\) and \(B = g^b \bmod p\). If she multiplies them together modulo \(p\), what
+        does she actually get?</p>
+      <ol class="opts">
+        <li>The shared secret \(g^{ab} \bmod p\).</li>
+        <li>Alice’s private exponent \(a\).</li>
+        <li>Always \(1 \bmod p\).</li>
+        <li>\(g^{a+b} \bmod p\), which is not the shared secret \(g^{ab} \bmod p\).</li>
+      </ol>
+      <p class="explain">Multiplying powers with the same base <em>adds</em> the exponents: \(g^a \cdot g^b = g^{a+b}\).
+        Diffie–Hellman’s shared secret requires <em>multiplying</em> the exponents (\(g^{ab}\)), which is easy if you
+        know \(a\) or \(b\), and apparently hard if you only know \(A\) and \(B\).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

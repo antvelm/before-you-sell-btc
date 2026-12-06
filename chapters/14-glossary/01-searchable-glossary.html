@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Searchable glossary · Chapter 14: Glossary &amp; further reading · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Search and filter over 50 plain-English definitions covering modular arithmetic, SHA-256, elliptic curves, Bitcoin scripts, Shor, Grover, and post-quantum cryptography.">
+  <meta property="og:title" content="Searchable glossary · Chapter 14: Glossary &amp; further reading · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Search and filter over 50 plain-English definitions covering modular arithmetic, SHA-256, elliptic curves, Bitcoin scripts, Shor, Grover, and post-quantum cryptography.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="14" data-lesson="1">
+<main>
+  <h1>Searchable glossary</h1>
+  <p class="lede">Cryptography loves three-letter acronyms. Here are over fifty of them translated back into human English, each linked to the chapter that builds it from scratch.</p>
+
+  <h2 id="lookup">Look up any term from Chapters 0–13</h2>
+  <p>Type a keyword, acronym, or chapter number (like <code>ch 10</code>, <code>Taproot</code>, <code>LWE</code>, or <code>nonce</code>), or filter by track using the buttons below. Every card links back to the chapter where that concept is introduced.</p>
+
+  <figure class="widget" data-widget="glossary-search" aria-labelledby="w-glossary-title">
+    <p class="widget-title" id="w-glossary-title">Interactive glossary (Chapters 0–13)</p>
+    <div class="widget-host"></div>
+    <figcaption>Filter live by text or track. Click any <code>Ch N →</code> badge to jump straight to that chapter's overview.</figcaption>
+  </figure>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: the 60-second cryptography headline decoder <span class="hint">using this glossary in the wild</span></summary>
+    <div class="body">
+      <p>The next time a breathless post announces "Researcher breaks crypto!", run it through five quick glossary checks before you touch anything:</p>
+      <ol>
+        <li><strong>Which primitive?</strong> Bitcoin relies on <code>secp256k1</code> (ECDLP) for signatures and <code>SHA-256</code> / <code>HASH160</code> for mining and addresses. A break in structured <em>lattices</em> (NTRU, Module-LWE) or <em>RSA</em> is not a break in Bitcoin's curve — though it may affect post-quantum candidates.</li>
+        <li><strong>Classical or quantum?</strong> A <em>classical</em> attack runs on laptops today; a <em>quantum</em> attack requires a future fault-tolerant CRQC.</li>
+        <li><strong>Asymptotic ("galactic") or concrete?</strong> Does the paper give realistic gate and logical-qubit counts, or only a theoretical complexity class that needs \(> 2^{1000}\) steps?</li>
+        <li><strong>Long exposure or short exposure?</strong> Even a real CRQC attacks exposed public keys first — hashed outputs are only exposed during a mempool spend.</li>
+        <li><strong>Primary paper or rumor?</strong> Check whether an arXiv preprint, BIP, or NIST bulletin actually says what the screenshot claims.</li>
+      </ol>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Every major acronym across Bitcoin, classical crypto, quantum computing, and post-quantum standards fits into four clear tracks: Classical, Bitcoin, Quantum, and Post-quantum.</li>
+      <li>Separating <em>which primitive</em> (ECDLP vs. SHA-256 vs. lattices), <em>classical vs. quantum</em>, and <em>galactic vs. concrete</em> lets you decode almost any cryptography headline in under a minute.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="14" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="0">
+      <p>Which statement accurately distinguishes Shor's algorithm from Grover's algorithm?</p>
+      <ol class="opts">
+        <li>Shor's algorithm breaks factoring and discrete logs (RSA, ECDSA, Schnorr) in polynomial time via period-finding, while Grover's algorithm gives only a quadratic \(\sqrt{N}\) speedup on unstructured search (leaving SHA-256 safe)</li>
+        <li>Grover's algorithm breaks secp256k1 in polynomial time, while Shor's algorithm only speeds up SHA-256 mining</li>
+        <li>Both algorithms break SHA-256 preimage resistance in under 10 minutes</li>
+        <li>Neither algorithm requires logical qubits or error correction</li>
+      </ol>
+      <p class="explain">Shor exploits hidden periodic structure in modular arithmetic and elliptic curves (breaking RSA and ECDLP), while Grover gives a generic \(\sqrt{N}\) search speedup that still leaves 256-bit hashes at ~\(2^{128}\) sequential steps.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why does "harvest now, decrypt later" (HNDL) apply urgently to encrypted web traffic (TLS) but not to Bitcoin's public ledger?</p>
+      <ol class="opts">
+        <li>Because Bitcoin encrypts every transaction with ML-KEM (FIPS 203)</li>
+        <li>Because quantum computers cannot read public blockchains</li>
+        <li>Because Bitcoin's ledger is already public and uses digital signatures to authorize spends — there is no encrypted secret payload to retroactively decrypt</li>
+        <li>Because Bitcoin transactions expire after 10 minutes</li>
+      </ol>
+      <p class="explain">HNDL steals encrypted messages today to decrypt years later. Bitcoin transactions aren't encrypted; the risk for Bitcoin is forging signatures on unspent coins once a CRQC exists, not decrypting past history.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

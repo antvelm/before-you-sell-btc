@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Searching backwards: preimages and mining · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Why finding a hash preimage means guessing, how Bitcoin proof-of-work turns partial preimages into a lottery, and what Grover's quantum speedup actually does to SHA-256.">
+  <meta property="og:title" content="Searching backwards: preimages and mining · Chapter 2: Hashing · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Why finding a hash preimage means guessing, how Bitcoin proof-of-work turns partial preimages into a lottery, and what Grover's quantum speedup actually does to SHA-256.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="2" data-lesson="3">
+<main>
+  <h1>Searching backwards: preimages and mining</h1>
+  <p class="lede">Because SHA-256 can't be run in reverse, the only way to hit a target hash is to roll the dice. Bitcoin turned that bug into its heartbeat.</p>
+
+  <h2 id="lottery">Partial preimages as proof of work</h2>
+  <p>Asking someone to find an input whose exact 256-bit SHA-256 hash matches a given target is impossible: it takes about
+    \(2^{256}\) guesses. But what if you only ask for the <em>first \(k\) bits</em> of the hash to be zero?</p>
+  <p>Because each output bit acts like a fair coin flip:</p>
+  <ul>
+    <li>Getting <strong>1 leading zero bit</strong> takes about \(2^1 = 2\) tries on average.</li>
+    <li>Getting <strong>8 leading zero bits</strong> takes about \(2^8 = 256\) tries.</li>
+    <li>Getting <strong>16 leading zero bits</strong> takes about \(2^{16} = 65\,536\) tries.</li>
+    <li>Getting <strong>\(k\) leading zero bits</strong> takes about \(2^k\) tries — and anyone else can verify your winning
+      input in <strong>one</strong> hash!</li>
+  </ul>
+  <p>That is <strong>Bitcoin mining</strong> in one sentence. Every ten minutes (on average), miners around the world hash a
+    candidate block header over and over, bumping a counter called a <dfn>nonce</dfn> (and tweaking extra fields) until
+    \(\text{SHA-256}(\text{SHA-256}(\text{header}))\) falls below the network's target — currently roughly <strong>80 leading
+    zero bits</strong>, around \(2^{80} \approx 1.2 \times 10^{24}\) hashes per block. Every 2,016 blocks (about two weeks),
+    Bitcoin adjusts the target up or down so blocks stay near 10 minutes apart.</p>
+
+  <p>Mine a toy block right here in your browser. Start at 8 or 12 zero bits, then try 16 and watch how each extra 4 bits
+    multiplies the work by 16:</p>
+
+  <figure class="widget" data-widget="preimage-race" aria-labelledby="w-pre-title">
+    <p class="widget-title" id="w-pre-title">Toy proof-of-work miner (real SHA-256d)</p>
+    <div class="widget-host"></div>
+    <figcaption>Runs real double-SHA-256 (<code>sha256d</code>) in JavaScript. Notice how verification takes a single hash,
+      while finding the nonce scales exponentially with the number of zero bits.</figcaption>
+  </figure>
+
+  <h2 id="grover-preview">What about quantum mining?</h2>
+  <p>Wait — if a <span class="t-quantum">quantum computer</span> runs <span class="t-quantum">Grover's algorithm</span> (chapter 11),
+    it can search an unstructured space of size \(N\) in roughly \(\sqrt{N}\) steps. Doesn't that break SHA-256 and let one
+    quantum computer mine every Bitcoin block?</p>
+  <p>Two reality checks keep SHA-256 standing:</p>
+  <ol>
+    <li><strong>For 256-bit preimages:</strong> \(\sqrt{2^{256}} = 2^{128} \approx 3.4 \times 10^{38}\) sequential quantum
+      evaluations. Even if a quantum computer ran a <em>billion</em> SHA-256 circuits per second, \(2^{128}\) steps would take
+      roughly \(10^{22}\) years — nearly a trillion times the age of the universe.</li>
+    <li><strong>For mining (~80 zero bits):</strong> Grover's speedup is <em>serial</em>, not parallel. Splitting a Grover search
+      across \(M\) quantum machines only speeds it up by \(\sqrt{M}\), whereas classical ASICs scale linearly by \(M\) and clock
+      at gigahertz speeds (vs. kilohertz–megahertz fault-tolerant quantum gates). We unpack the exact trade-off in chapter 11.</li>
+  </ol>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why Bitcoin uses double-SHA-256 (<code>sha256d</code>) <span class="hint">Satoshi's choice</span></summary>
+    <div class="body">
+      <p>Satoshi Nakamoto hashed block headers, transaction IDs and Merkle nodes with <code>SHA256(SHA256(x))</code> rather than
+        single <code>SHA256(x)</code>. Two historical reasons drove that choice:</p>
+      <ul>
+        <li><strong>Dodging length-extension attacks:</strong> Ferguson and Schneier's 2003 textbook <em>Practical Cryptography</em>
+          recommended double-hashing with Merkle–Damgård hashes so an attacker couldn't extend a hash without knowing the input.</li>
+        <li><strong>Defense in depth against structural attacks:</strong> in 2008, SHA-1 had recently been shaken by collision
+          research, and hashing twice felt like cheap insurance.</li>
+      </ul>
+      <p>Fun piece of Bitcoin lore: in the Bitcoin Genesis Block (January 3, 2009), the 80-byte block header hashes via
+        <code>sha256d</code> to (displayed in Bitcoin's little-endian byte order)
+        <code>000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f</code> — ten leading hex zeros, or <strong>43
+        leading zero bits</strong>! You can verify that exact vector in <a href="../../tests/hash.test.js"><code>tests/hash.test.js</code></a>.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Finding an input whose hash starts with \(k\) zero bits takes about \(2^k\) guesses on average, but verifying it takes 1 hash — that asymmetry is Bitcoin's proof of work.</li>
+      <li>Even with Grover's quantum \(\sqrt{N}\) speedup, a full 256-bit SHA-256 preimage still requires \(2^{128}\) sequential quantum steps, which remains out of reach.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="2" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="2">
+      <p>If Bitcoin's mining target requires 3 <em>more</em> leading zero bits than last month, how much harder does finding a block become?</p>
+      <ol class="opts">
+        <li>3 times harder</li>
+        <li>6 times harder</li>
+        <li>8 times harder (\(2^3\))</li>
+        <li>9 times harder (\(3^2\))</li>
+      </ol>
+      <p class="explain">Each additional leading zero bit halves the chance of a random hash passing, so 3 extra zero bits multiply the expected number of hashes by \(2 \times 2 \times 2 = 2^3 = 8\).</p>
+    </div>
+
+    <div class="q" data-answer="1">
+      <p>Under Grover's quantum algorithm, what happens to the roughly \(2^{256}\) work needed to find a full SHA-256 preimage?</p>
+      <ol class="opts">
+        <li>It drops to a few hundred steps, like Shor's algorithm</li>
+        <li>It drops to roughly \(2^{128}\) sequential steps — still astronomically unreachable</li>
+        <li>It drops to \(2^{255}\) (cut in half)</li>
+        <li>It becomes harder than on a classical computer</li>
+      </ol>
+      <p class="explain">Grover gives a quadratic (\(\sqrt{N}\)) speedup, turning \(2^{256}\) into \(\sqrt{2^{256}} = 2^{128} \approx 3.4 \times 10^{38}\) sequential steps. Unlike Shor's exponential speedup against elliptic curves, SHA-256 comfortably survives Grover.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

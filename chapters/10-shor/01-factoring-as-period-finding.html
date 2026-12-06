@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Factoring is secretly period-finding · Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How classical clock math turns integer factoring into finding the period r of a^x mod N, and how the QFT lights up multiples of 2^t / r.">
+  <meta property="og:title" content="Factoring is secretly period-finding · Chapter 10: Shor's algorithm · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How classical clock math turns integer factoring into finding the period r of a^x mod N, and how the QFT lights up multiples of 2^t / r.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="10" data-lesson="1">
+<main>
+  <h1>Factoring is secretly period-finding</h1>
+  <p class="lede">Plot twist: about 80% of Shor's famous quantum algorithm is ordinary 18th-century number theory.
+    The quantum computer only does one job — spotting a repeating rhythm.</p>
+
+  <h2 id="warm-up">Start with a number: factoring 15 the weird way</h2>
+  <p>Forget giant 2048-bit RSA keys for a minute and pretend you don't know that \(15 = 3 \times 5\). Pick a random
+    number smaller than 15 that shares no factor with 15 — say \(a = 7\) (if you accidentally picked 3 or 5, Euclid's
+    \(\gcd(a, 15)\) would already hand you a factor and you could go home early!).</p>
+  <p>Now compute the powers of \(7\) on a 15-hour clock: \(f(x) = 7^x \bmod 15\):</p>
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden">Powers of 7 modulo 15</caption>
+      <thead><tr><th scope="row">\(x\)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+      <tbody><tr><th scope="row">\(7^x \bmod 15\)</th><td><strong>1</strong></td><td>7</td><td>4</td><td>13</td><td><strong>1</strong></td><td>7</td><td>4</td><td>13</td><td><strong>1</strong></td></tr></tbody>
+    </table>
+  </div>
+  <p>Look at the rhythm: <code>1, 7, 4, 13, 1, 7, 4, 13, …</code>. It repeats every <strong>\(r = 4\)</strong> steps,
+    because \(7^4 \equiv 1 \pmod{15}\).</p>
+  <p>Now watch high-school algebra crack 15 open like a walnut. Since \(r = 4\) is <em>even</em>, rewrite \(7^4 - 1\)
+    as a difference of two squares:</p>
+  \[ 7^4 - 1 \;=\; (7^2 - 1)(7^2 + 1) \;=\; 48 \cdot 50 \;\equiv\; 0 \pmod{15}. \]
+  <p>Here is the magic: 15 divides the product \(48 \cdot 50\), yet 15 does <em>not</em> divide 48 and does <em>not</em>
+    divide 50 (because \(7^2 = 49 \equiv 4 \not\equiv \pm 1 \pmod{15}\)). The only way a composite number can divide a
+    product without dividing either piece is if its prime factors split between the two pieces! Ask Euclid's algorithm
+    (chapter 1) to scoop them out:</p>
+  \[ \gcd(48, 15) = \mathbf{3}, \qquad \gcd(50, 15) = \mathbf{5}. \]
+  <p>Boom: \(15 = 3 \times 5\). No trial division, no guessing factors — just the period \(r\) of \(a^x \bmod N\).</p>
+
+  <h2 id="two-catches">Wait — what can go wrong?</h2>
+  <p>That trick works for <em>any</em> odd composite \(N\), with two tiny catches:</p>
+  <ol>
+    <li><strong>\(r\) might be odd</strong> (then \(r/2\) isn't a whole number). Example: for \(N = 21\) and \(a = 4\),
+      the cycle is <code>1, 4, 16, 1, …</code> with \(r = 3\).</li>
+    <li><strong>\(a^{r/2} \equiv -1 \pmod N\)</strong> (the "trivial" square root of 1, so \(N\) divides \(a^{r/2} + 1\)
+      all by itself). Example: for \(N = 21\) and \(a = 5\), \(r = 6\) is even, yet \(5^3 = 125 \equiv 20 \equiv -1 \pmod{21}\).</li>
+  </ol>
+  <p>Do either of those break the algorithm? Not at all: if you hit a dud base \(a\), you just pick another random \(a\).
+    Number theory guarantees that at least <strong>half</strong> of all coprime bases work, so a handful of tries
+    succeeds with overwhelming probability.</p>
+
+  <h2 id="quantum-enter">So where does the quantum computer come in?</h2>
+  <p>On a 2048-bit RSA modulus \(N\), the repeating cycle \(a^x \bmod N\) can have period \(r \approx 10^{600}\) —
+    no classical computer could ever walk through the sequence to spot when it repeats.</p>
+  <p>A <span class="t-quantum">quantum</span> computer evaluates \(f(x) = a^x \bmod N\) in superposition across all
+    \(2^t\) values of \(x\) at once (just like square-and-multiply, built out of reversible gates), and then passes the
+    input register through an interference transform called the <dfn>Quantum Fourier Transform (QFT)</dfn>. Just as an
+    audio spectrum analyser turns a repeating sound wave into sharp frequency spikes, the QFT concentrates nearly all
+    the probability onto sharp spikes at multiples of \(2^t / r\).</p>
+  <p>Poke both panels below — the bottom chart is not a sketch; it is a real 12-qubit (for 15) or 15-qubit (for 21)
+    quantum simulation running live in your browser:</p>
+
+  <figure class="widget" data-widget="shor-period" aria-labelledby="w-sp-title">
+    <p class="widget-title" id="w-sp-title">Modular period &amp; live QFT probability spikes</p>
+    <div class="widget-host"></div>
+    <figcaption>Things to try: start on <strong>N = 15, a = 7</strong> (\(r = 4\), four clean spikes at \(0, 64, 128, 192\)).
+      Then switch to <strong>N = 21</strong> and compare <strong>a = 2</strong> (\(r = 6\), factors 21!),
+      <strong>a = 4</strong> (odd period \(r = 3\)), and <strong>a = 5</strong> (even \(r = 6\) but trivial root \(5^3 \equiv -1\)).</figcaption>
+  </figure>
+
+  <p>Notice something subtle when you pick \(N = 21, a = 2\)? The period is \(r = 6\), which does <em>not</em> divide
+    \(2^{10} = 1024\) evenly — so the spikes land near \(171, 341, 512, 683, 853\) with tiny shoulders beside them.
+    How do we recover the exact integer \(r = 6\) from a single noisy measurement like <code>171</code>? That is the
+    star of lesson 2.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: why a random base \(a\) works at least 50% of the time <span class="hint">Chinese Remainder Theorem</span></summary>
+    <div class="body">
+      <p>Suppose \(N = p \cdot q\) is a product of two distinct odd primes (like RSA). By the Chinese Remainder Theorem,
+        picking a random coprime \(a \bmod N\) is identical to picking two independent random non-zero remainders
+        \((a_p \bmod p,\; a_q \bmod q)\). Their periods \(r_p\) and \(r_q\) combine as \(r = \operatorname{lcm}(r_p, r_q)\).</p>
+      <p>Write the largest power of 2 dividing \(r_p\) as \(2^{k_p}\), and for \(r_q\) as \(2^{k_q}\). When does our
+        factoring step fail?</p>
+      <ul>
+        <li>\(r\) is odd only if \(k_p = k_q = 0\).</li>
+        <li>\(a^{r/2} \equiv -1 \pmod N\) requires \(a^{r/2} \equiv -1 \pmod p\) <em>and</em>
+          \(a^{r/2} \equiv -1 \pmod q\) simultaneously, which only happens when \(k_p = k_q \ge 1\).</li>
+      </ul>
+      <p>Either failure requires \(k_p = k_q\)! Because \(p - 1\) and \(q - 1\) are both even, the largest power of 2
+        dividing a random element's order takes at least two distinct values with probability \(\ge 1/2\) independently
+        in each factor, so the chance that \(k_p = k_q\) is at most \(1/2\). In general, for \(m\) distinct odd prime
+        factors, a random \(a\) succeeds with probability at least \(1 - 2^{-(m-1)} \ge 1/2\).</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Finding an even period \(r\) of \(a^x \bmod N\) with \(a^{r/2} \not\equiv -1 \pmod N\) immediately factors \(N\) via \(\gcd(a^{r/2} \pm 1, N)\).</li>
+      <li>A random coprime base \(a\) gives a usable period at least 50% of the time.</li>
+      <li>The quantum half of Shor's algorithm computes \(a^x \bmod N\) in superposition and uses the QFT to turn period \(r\) into probability spikes at multiples of \(2^t / r\).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="10" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>For \(N = 21\) and \(a = 2\), the period of \(2^x \bmod 21\) is \(r = 6\), and \(2^{r/2} = 2^3 = 8\). Which \(\gcd\) calculations reveal the factors of 21?</p>
+      <ol class="opts">
+        <li>\(\gcd(2, 21)\) and \(\gcd(6, 21)\)</li>
+        <li>\(\gcd(8 - 1, 21) = 7\) and \(\gcd(8 + 1, 21) = 3\)</li>
+        <li>\(\gcd(2^6, 21)\) and \(\gcd(2^6 - 1, 21)\)</li>
+        <li>None — \(r = 6\) cannot factor 21 because 6 is not a power of 2.</li>
+      </ol>
+      <p class="explain">Since \(r = 6\) is even and \(8 \not\equiv -1 \pmod{21}\), \((8 - 1)(8 + 1) = 7 \cdot 9 = 63\) is a multiple of 21. Taking \(\gcd(7, 21) = 7\) and \(\gcd(9, 21) = 3\) splits 21 cleanly! The period \(r\) only needs to be even, not a power of 2.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>In Shor's algorithm on \(N = 15\) with \(t = 8\) counting qubits (\(2^t = 256\)), if the period is \(r = 4\), where do the QFT probability spikes land?</p>
+      <ol class="opts">
+        <li>Only at \(y = 4\)</li>
+        <li>Uniformly at every multiple of 4 (\(0, 4, 8, \dots, 252\))</li>
+        <li>At the 4 multiples of \(256 / 4 = 64\): namely \(0, 64, 128, 192\)</li>
+        <li>At the prime factors \(y = 3\) and \(y = 5\)</li>
+      </ol>
+      <p class="explain">The QFT transforms spacing \(r\) in time/input into spacing \(2^t / r\) in frequency! With \(2^t = 256\) and \(r = 4\), the spikes sit at \(s \cdot 256 / 4 = 0, 64, 128, 192\) (each with 25% probability).</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 5: Diffie–Hellman &amp; the discrete log · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How two strangers agree on a secret in a crowded room, why modular powers make it work, and what the discrete logarithm problem really costs to break.">
+  <meta property="og:title" content="Chapter 5: Diffie–Hellman &amp; the discrete log · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How two strangers agree on a secret in a crowded room, why modular powers make it work, and what the discrete logarithm problem really costs to break.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="5">
+<main>
+  <p class="kicker">Chapter 5 · <span class="tag classical">classical</span></p>
+  <h1>Diffie–Hellman &amp; the discrete log</h1>
+  <p class="lede">In 1976, two researchers showed how strangers shouting across a noisy room can walk away with a
+    shared secret nobody else knows. The math behind that stunt is the direct ancestor of Bitcoin’s public keys.</p>
+
+  <section class="tldr" aria-labelledby="tldr-h">
+    <h2 id="tldr-h">TL;DR</h2>
+    <ul>
+      <li><strong>You can agree on a secret in full view of an eavesdropper.</strong> Mix a public starting value with
+        your own secret, swap the mixtures, and mix your secret in a second time: both sides land on the exact same
+        result because the order of mixing doesn’t matter.</li>
+      <li><strong>On a prime clock, the “mixing” is modular exponentiation.</strong> Alice sends \(A = g^a \bmod p\),
+        Bob sends \(B = g^b \bmod p\), and both compute \(g^{ab} \bmod p\). An eavesdropper sees \(g, p, A, B\) but
+        cannot easily recover \(a\) or \(b\).</li>
+      <li><strong>Reversing \(g^x \bmod p\) is the discrete logarithm problem.</strong> Smart classical attacks
+        (Baby-Step Giant-Step and index calculus) shrink plain mod-\(p\) security enough that it needs 2048+ bit
+        primes — which is why Bitcoin swaps plain numbers for elliptic curves next chapter.</li>
+    </ul>
+    <p class="btc"><strong>What this means for your BTC:</strong> Bitcoin doesn’t use RSA; its security rests on the
+      <em>elliptic-curve</em> version of the discrete logarithm problem in this chapter. Understanding why
+      \(g^x \bmod p\) is easy forward and hard backward — and where classical shortcuts live — sets up both
+      Bitcoin’s <code>secp256k1</code> keys (chapter 6) and the exact lock Shor’s quantum algorithm picks (chapter 10).</p>
+  </section>
+
+  <p>Three short lessons take you from mixing paint buckets, to running real Diffie–Hellman on a prime clock, to
+    pitting brute force against Baby-Step Giant-Step right inside your browser.</p>
+
+  <ol class="lesson-list" id="lesson-list"></ol>
+</main>
+</body>
+</html>

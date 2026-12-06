@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The freeze debate: Bitcoin's hardest social question · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="A strictly neutral guide to Bitcoin's hardest post-quantum debate: should unmigrated legacy coins (like BIP-361 Phase B) ever be frozen, never frozen, or rate-limited?">
+  <meta property="og:title" content="The freeze debate: Bitcoin's hardest social question · Chapter 13: Saving Bitcoin · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="A strictly neutral guide to Bitcoin's hardest post-quantum debate: should unmigrated legacy coins (like BIP-361 Phase B) ever be frozen, never frozen, or rate-limited?">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="13" data-lesson="3">
+<main>
+  <h1>The freeze debate: Bitcoin's hardest social question</h1>
+  <p class="lede">The cryptography has solutions. What happens to 1.7 million+ lost or dormant coins when a quantum computer arrives has no easy answer.</p>
+
+  <h2 id="the-dilemma">A problem math alone cannot settle</h2>
+  <p>Fast-forward to a world where Bitcoin activates clean, audited post-quantum outputs years before a cryptographically relevant quantum computer (CRQC) exists. Exchanges, wallet makers, and attentive holders migrate their coins to quantum-safe locks.</p>
+  <p>Now look at what is left behind: over <strong>1.7 million BTC</strong> in early <code>P2PK</code> outputs (including Satoshi's earliest mined blocks, untouched since 2009–2010), plus millions more in reused or dormant outputs whose owners lost their keys, passed away, or simply ignored the news for five years.</p>
+  <p>If a fast CRQC eventually comes online, those unmigrated coins are mathematically free money for whoever runs Shor's algorithm first. That leaves the Bitcoin community staring at a genuinely brutal question:</p>
+  <p><strong>Should a soft fork eventually stop accepting legacy ECDSA and Schnorr signatures (effectively freezing unmigrated coins), or should Bitcoin never invalidate existing UTXOs under any circumstances?</strong></p>
+
+  <aside class="callout note">
+    <p><span class="label">Strict neutrality &amp; not financial advice:</span> this site takes <strong>no side</strong> on the freeze debate. Smart, deeply principled Bitcoiners land on opposite ends of this question because it pits two core ideals against each other: <em>absolute property rights</em> versus <em>protecting the monetary network from a multi-million-BTC quantum windfall</em>. Below is each camp's strongest case — and the hardest objection it has to face.</p>
+  </aside>
+
+  <figure class="widget" data-widget="freeze-debate" aria-labelledby="w-freeze-title">
+    <p class="widget-title" id="w-freeze-title">Explore the freeze debate: three camps, side by side</p>
+    <div class="widget-host"></div>
+    <figcaption>Use the tabs (or arrow keys) to compare the sunset/freeze case (BIP-361 Phase B), the never-freeze case, middle-path engineering ideas, and a side-by-side matrix.</figcaption>
+  </figure>
+
+  <h2 id="why-consensus-is-hard">Why nobody gets to decree the answer</h2>
+  <p>Bitcoin has no CEO, foundation board, or upgrade committee that can force nodes to accept a rule change. A soft fork only activates if a broad economic majority — users running full nodes, wallets, exchanges, and miners — chooses to run it.</p>
+  <p>Notice what that implies for the timeline. Shipping an <em>opt-in</em> post-quantum output type (like P2MR + a PQ signature opcode) is almost universally uncontroversial: nobody loses anything, and cautious holders can move as soon as they want. That is why the December 2026 developer statement focuses on shipping a concrete signature scheme and output type first.</p>
+  <p>Deciding whether to attach a sunset deadline like BIP-361 Phase B — or a rate-limiter like Hourglass — is a much heavier governance step. Some researchers argue we must set a predictable deadline years in advance so migration actually happens; others argue we should ship the safe harbor first and only debate a sunset if real quantum hardware visibly closes the gap from ~100 logical qubits toward ~1,200+.</p>
+  <p>Both sides are arguing in good faith about real risks. Anyone telling you the answer is "obvious" is skipping half the problem.</p>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: how a zero-knowledge seed rescue works — and why P2PK is left out <span class="hint">STARKs vs raw keys</span></summary>
+    <div class="body">
+      <p>BIP-361 notes an intriguing research idea for softening a freeze: what if legacy ECDSA/Schnorr spends are turned off, yet a sleepy holder wakes up ten years later with their 24-word BIP-39 seed phrase? Could they still rescue their coins without exposing an elliptic-curve signature?</p>
+      <p>For a <em>hashed</em> HD-wallet output (like fresh <code>P2WPKH</code> or <code>P2PKH</code>), the math is surprisingly clever. Your output commits to a 20-byte hash \(h = \text{HASH160}(Q)\), where \(Q\) was derived from your secret seed \(s\) via BIP-32/BIP-39 hashing and scalar multiplication:</p>
+      \[ h = \operatorname{HASH160}\!\bigl(\operatorname{pubkey}(\operatorname{derive}(s))\bigr). \]
+      <p>In a quantum-resistant zero-knowledge proof (such as a hash-based STARK), you can prove: <em>"I know a secret seed \(s\) whose derived public key hashes to \(h\), and I am binding this proof to a new post-quantum destination address"</em> — without ever revealing \(s\) or even \(Q\) on-chain! Because a quantum attacker who only sees \(h\) cannot invert HASH160 to find \(s\), only the genuine seed holder can construct the proof.</p>
+      <p><strong>Why doesn't this rescue early P2PK coins?</strong> Two reasons:</p>
+      <ol>
+        <li>Early 2009–2011 P2PK keys were generated independently as random 256-bit integers — years before BIP-32/BIP-39 seeds existed. There is no secret preimage behind \(d\).</li>
+        <li>Even if you tried proving knowledge of the private key \(d\) such that \(d \cdot G = Q\), a quantum attacker running Shor's algorithm on the public \(Q\) <em>also</em> knows the exact same \(d\)! Mathematically, no zero-knowledge proof can distinguish the original owner of a raw public key from a quantum thief who just solved its discrete log.</li>
+      </ol>
+      <p>That mathematical wall is why the ~1.7M+ BTC in early P2PK outputs sits right at the center of the social dilemma.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>The freeze debate pits two real Bitcoin principles against each other: preventing a multi-million-BTC quantum windfall vs. never voiding valid private keys by consensus rule.</li>
+      <li>Middle-path proposals explore rate-limiting legacy spends (like Hourglass) or hash-based ZK seed rescues for hashed HD outputs.</li>
+      <li>No zero-knowledge proof can rescue raw P2PK keys from a CRQC, because the original owner and a Shor attacker possess the exact same private scalar \(d\).</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="13" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>What is the core tension at the heart of the BIP-361 Phase B (legacy signature sunset) debate?</p>
+      <ol class="opts">
+        <li>Whether SHA-256 or SHA-512 should be used for block headers</li>
+        <li>Protecting monetary stability by stopping a quantum attacker from sweeping unmigrated coins versus upholding strict property rights and never freezing valid keys by soft fork</li>
+        <li>Whether Bitcoin blocks should arrive every 2 minutes instead of 10 minutes</li>
+        <li>Whether BIP-360 should use Bech32 or Base64 addresses</li>
+      </ol>
+      <p class="explain">Both camps point to serious risks: sunset advocates fear a multi-million-BTC quantum windfall destabilizing the network, while anti-freeze advocates warn that soft-fork confiscation breaks Bitcoin's foundational guarantee of immutability.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why can't a zero-knowledge seed-rescue scheme distinguish the original owner of an early P2PK coin from a quantum attacker?</p>
+      <ol class="opts">
+        <li>Because zero-knowledge proofs cannot verify SHA-256 hashes</li>
+        <li>Because P2PK outputs are encrypted with RSA-2048</li>
+        <li>Because P2PK predates HD seeds and exposes \(Q\) directly, so a CRQC using Shor recovers the exact same private scalar \(d\) as the original owner</li>
+        <li>Because P2PK outputs have no public key on-chain</li>
+      </ol>
+      <p class="explain">ZK seed rescue works for hashed HD outputs because only the owner knows the secret seed preimage behind the hash. For raw P2PK, once Shor recovers \(d\) from the exposed \(Q\), attacker and owner hold identical secrets.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

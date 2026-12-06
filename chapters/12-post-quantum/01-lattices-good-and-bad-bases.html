@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lattices: good bases and bad bases · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What a mathematical lattice is, why the same grid has both a good (orthogonal) basis and a bad (skewed) basis, and why high-dimensional lattices resist quantum computers.">
+  <meta property="og:title" content="Lattices: good bases and bad bases · Chapter 12: Post-quantum cryptography · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What a mathematical lattice is, why the same grid has both a good (orthogonal) basis and a bad (skewed) basis, and why high-dimensional lattices resist quantum computers.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <script src="../../assets/js/theme-init.js"></script>
+  <script type="module" src="../../assets/js/site.js"></script>
+</head>
+<body data-chapter="12" data-lesson="1">
+<main>
+  <h1>Lattices: good bases and bad bases</h1>
+  <p class="lede">Forget modular clocks for a moment. Imagine an infinite grid of dots stretching out in 500 dimensions, and a single hidden compass that tells you which dot is closest.</p>
+
+  <h2 id="what-is-a-lattice">What is a lattice?</h2>
+  <p>Pick two arrows in the 2-D plane — say \(\mathbf{b}_1 = (2, 0)\) and \(\mathbf{b}_2 = (0, 2)\). Now mark every
+    point you can reach by taking an <em>integer</em> number of steps along \(\mathbf{b}_1\) and an <em>integer</em>
+    number of steps along \(\mathbf{b}_2\):</p>
+  \[ L = \{\, i\,\mathbf{b}_1 + j\,\mathbf{b}_2 \;\mid\; i, j \in \mathbb{Z} \,\}. \]
+  <p>You just built a <dfn>lattice</dfn>: a regular, repeating grid of points. The pair of arrows
+    \((\mathbf{b}_1, \mathbf{b}_2)\) is called a <dfn>basis</dfn> of that lattice.</p>
+  <p>Here is the plot twist that makes <span class="t-pq">lattice cryptography</span> possible: <strong>the exact same
+    set of dots can be described by infinitely many different bases!</strong></p>
+  <p>Take our tidy square grid above, and replace the basis with \(\mathbf{b}_1' = (2, 4)\) and
+    \(\mathbf{b}_2' = (4, 10)\). Those two arrows are long, skinny, and point almost in the same direction (only
+    \(4.8^\circ\) apart!). Yet check the math: \(5\mathbf{b}_1' - 2\mathbf{b}_2' = (2, 0)\) and
+    \(-2\mathbf{b}_1' + \mathbf{b}_2' = (0, 2)\). Every single dot reachable with the square basis is reachable with
+    the skinny basis, and vice versa. Notice their cell area \(|\det|\): both equal <strong>4</strong>.</p>
+
+  <h2 id="cvp">Closest-point search: easy with a good basis, brutal with a bad one</h2>
+  <p>Now play a game called the <dfn>Closest Vector Problem (CVP)</dfn>. Someone drops a target dot \(\mathbf{t} = (2.9, 1.2)\)
+    anywhere in the plane and asks: <em>which lattice point is closest to \(\mathbf{t}\)?</em></p>
+  <p>The simplest algorithm is <strong>Babai's rounding technique</strong>: express \(\mathbf{t}\) in terms of your
+    basis arrows, and round each coordinate to the nearest whole number.</p>
+  <ul>
+    <li>With the <strong class="t-pq">good basis</strong> \(\{(2,0),(0,2)\}\):
+      \((2.9, 1.2) = 1.45\,\mathbf{b}_1 + 0.60\,\mathbf{b}_2\). Round to \((1, 1)\) → lattice point \((2, 2)\),
+      distance \(1.20\). Bullseye — the true closest dot!</li>
+    <li>With the <strong class="t-danger">bad basis</strong> \(\{(2,4),(4,10)\}\):
+      \((2.9, 1.2) = 6.05\,\mathbf{b}_1' - 2.30\,\mathbf{b}_2'\). Round to \((6, -2)\) → lattice point
+      \(6(2,4) - 2(4,10) = (4, 4)\), distance \(3.01\). Miles off!</li>
+  </ul>
+  <p>Why did the bad basis blunder? Because rounding snaps you to the nearest corner of a single basis cell. When your
+    cell is a nice plump square, its corners are right next door. When your cell is a razor-thin parallelogram, its
+    corners sit yards away along the diagonal.</p>
+  <p>That gap is the trapdoor intuition behind lattice crypto: keep a <strong>good basis</strong> as your private key,
+    and publish a scrambled <strong>bad basis</strong> as your public key. Poke the grid below to feel the difference
+    firsthand.</p>
+
+  <figure class="widget" data-widget="lattice-basis" aria-labelledby="w-lat-title">
+    <p class="widget-title" id="w-lat-title">2-D lattice explorer: Good basis vs. Bad basis</p>
+    <div class="widget-host"></div>
+    <figcaption>Click anywhere on the grid (or use arrow keys when the chart is focused) to move the orange target dot.
+      Compare the green Good-basis Babai circle against the red Bad-basis cross — then press
+      <strong>Gauss-reduce bad basis</strong> to watch 2-D lattice reduction untangle it.</figcaption>
+  </figure>
+
+  <h2 id="dimensions">Why 2 dimensions is a toy, and 512 dimensions is a fortress</h2>
+  <p>When you clicked <strong>Gauss-reduce bad basis</strong>, Lagrange–Gauss reduction chewed through our ugly basis
+    in a handful of subtractions and handed back the short, orthogonal good basis! So a 2-D lattice is obviously
+    useless for real security.</p>
+  <p>What happens when you crank the number of dimensions from 2 up to <strong>512 or 1,024</strong>? Everything
+    changes:</p>
+  <ul>
+    <li>In 2 dimensions, there are only 2 directions to shorten against. In 1,000 dimensions, a single point has
+      astronomically many neighbouring directions, and the famous higher-dimensional reduction algorithms (LLL and BKZ)
+      need <strong>exponential time</strong> to find genuinely short vectors.</li>
+    <li>Crucially, unlike factoring or elliptic-curve discrete logs, high-dimensional lattice problems (SVP and CVP)
+      do <strong>not</strong> reduce to finding the period of an Abelian group. Shor's Quantum Fourier Transform has
+      nothing periodic to latch onto.</li>
+    <li>Best known <span class="t-quantum">quantum</span> attacks on lattices only shave a modest polynomial/Grover-like
+      factor off the classical exponential cost — easily absorbed by nudging the dimension up slightly.</li>
+  </ul>
+
+  <details class="deep-dive">
+    <summary>🔬 Deep dive: how do you scramble a basis without changing the lattice? <span class="hint">unimodular matrices</span></summary>
+    <div class="body">
+      <p>Start with a good basis matrix \(B\) (rows are the basis vectors) and multiply it by any integer matrix \(U\)
+        whose determinant is \(\pm 1\) — called a <dfn>unimodular matrix</dfn>. Because \(\det(U) = \pm 1\), its
+        inverse \(U^{-1}\) is <em>also</em> an integer matrix, so \(B' = U B\) generates the exact same set of integer
+        combinations!</p>
+      <p>That is literally what <code>randomBadBasis()</code> in <code>assets/js/lib/lattice.js</code> does: it repeats
+        row operations like \(\mathbf{b}_1 \leftarrow \mathbf{b}_1 + m\mathbf{b}_2\), each with determinant \(1\),
+        stretching the vectors longer and pushing the angle between them closer to \(0^\circ\) (dropping the
+        <em>Hadamard ratio</em> toward 0) while leaving \(|\det|\) untouched.</p>
+      <p>Historical note: early "GGH" lattice cryptosystems published a scrambled basis directly and suffered subtle
+        statistical leaks. Modern standards (ML-KEM and ML-DSA) instead build on <strong>Learning With Errors</strong>
+        and <strong>Short Integer Solutions</strong> — which come with worst-case-to-average-case security proofs and
+        star in our very next lesson.</p>
+    </div>
+  </details>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A lattice is all integer combinations of a set of basis vectors; the exact same lattice has both short,
+        nearly orthogonal <strong>good bases</strong> and long, skewed <strong>bad bases</strong>.</li>
+      <li>Finding the closest lattice point (CVP) is easy with a good basis (Babai rounding) and fails badly with a
+        skewed basis.</li>
+      <li>While 2-D bases are easily untangled by Gauss reduction, finding short vectors in 512–1,024 dimensions takes
+        exponential time for both classical and quantum computers.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="12" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+
+    <div class="q" data-answer="1">
+      <p>Two bases generate the exact same 2-D lattice: one is a tidy square basis and the other is a long, skewed
+        basis. Which statement is true?</p>
+      <ol class="opts">
+        <li>The skewed basis has a much larger fundamental cell area \(|\det|\).</li>
+        <li>Both bases have the exact same fundamental cell area \(|\det|\), even though their vectors have wildly
+          different lengths and angles.</li>
+        <li>The skewed basis misses half of the lattice points.</li>
+        <li>Babai rounding always returns the exact same answer for both bases.</li>
+      </ol>
+      <p class="explain">Changing basis by a unimodular matrix (\(\det = \pm 1\)) keeps the lattice points and cell
+        area \(|\det|\) identical, while stretching the cell into a skinny parallelogram that trips up Babai rounding.</p>
+    </div>
+
+    <div class="q" data-answer="2">
+      <p>Why don't real post-quantum lattice schemes like ML-DSA use 2-D lattices?</p>
+      <ol class="opts">
+        <li>Because 2-D lattices cannot represent binary numbers.</li>
+        <li>Because Shor's algorithm breaks 2-D lattices in one step.</li>
+        <li>Because 2-D Gauss reduction instantly turns any bad basis back into a good basis; lattice reduction only
+          becomes intractable in hundreds of dimensions (512–1,024).</li>
+        <li>Because 2-D bases require quantum computers to generate.</li>
+      </ol>
+      <p class="explain">Gauss reduction solves 2-D lattices in a handful of steps (as you just saw in the widget).
+        Real lattice cryptography needs 512–1,024 dimensions so that even the best lattice-reduction algorithms (LLL/BKZ)
+        hit an exponential wall.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
