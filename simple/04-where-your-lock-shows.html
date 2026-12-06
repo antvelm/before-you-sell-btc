@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where your lock shows · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Most Bitcoin locks hide behind a fingerprint until they are used. Which coins have their lock on display, and why it matters for quantum.">
+  <meta property="og:title" content="Where your lock shows · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Most Bitcoin locks hide behind a fingerprint until they are used. Which coins have their lock on display, and why it matters for quantum.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="4">
+<main>
+  <h1>Where your lock shows</h1>
+  <p class="lede">Here's a detail that barely matters today and matters a lot once quantum computers arrive: most Bitcoin locks hide
+    behind a fingerprint, right up until you use them.</p>
+
+  <h2 id="frosted">Addresses are frosted glass</h2>
+  <p>When someone sends you bitcoin, they send it to your <strong>address</strong>, something like <code>bc1q…</code>.
+    For most kinds of address, that's not your public key. It's a <em>fingerprint</em> of your public key (part 2!).</p>
+  <p>Think of a mailbox with a frosted-glass door. Anyone can drop coins in, but nobody can see the shape of the lock inside.
+    And you can't work out a lock from its fingerprint, not even with a quantum computer.</p>
+
+  <h2 id="spending">Spending opens the glass</h2>
+  <p>To spend, you have to show the network your actual public key along with your signature, so everyone can check them.
+    From that moment, the shape of that lock is written in the notebook forever.</p>
+  <p>Today that's harmless, because nobody can run the one-way machine backwards. But it does mean the lock is on display for any
+    future attacker. Here's when a lock is showing:</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Situation</th><th scope="col">Is the lock showing?</th></tr></thead>
+      <tbody>
+        <tr><td>A fresh address that has only ever received coins</td><td>🙈 <strong>Hidden</strong>: only its fingerprint is public</td></tr>
+        <tr><td>An address you've sent from that still holds coins ("address reuse")</td><td>👀 <strong>Showing</strong></td></tr>
+        <tr><td>Very old coins (2009–2010) in the original "pay to public key" style, including many thought to be Satoshi's</td><td>👀 <strong>Showing</strong>, since day one</td></tr>
+        <tr><td>Taproot addresses (they start with <code>bc1p</code>)</td><td>👀 <strong>Showing</strong>, by design</td></tr>
+        <tr><td>Any payment, while it waits to be confirmed (about 10 minutes)</td><td>⏱️ <strong>Showing for those minutes</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Add it all up and roughly <strong>a third of all bitcoin, about 6 to 7 million coins</strong>, sits behind a lock that's already
+    on display, according to on-chain studies from 2026. About 1.7 million of those are in the oldest style.</p>
+  <p>Check one of your own addresses. This runs entirely in your browser, and nothing you click is sent anywhere.</p>
+
+  <figure class="widget" data-widget="simple-lock-check" aria-labelledby="w-slock-title">
+    <p class="widget-title" id="w-slock-title">Is my lock showing?</p>
+    <div class="widget-host"></div>
+    <figcaption>A rough guide, not an audit. Some wallets and services can also see your public keys if you've shared an "xpub" with them.</figcaption>
+  </figure>
+
+  <h2 id="race">The 10-minute race</h2>
+  <p>Even a hidden lock has to come out when you spend. While your payment waits for the next page of the notebook, a very fast
+    quantum computer could try to work out your key and send a competing payment. A 2026 Google estimate suggests a future machine
+    might manage it in about 9 minutes under good conditions. That's a problem for later, but it's why "just never reuse addresses"
+    isn't the whole fix. The real fix is a new kind of lock (part 6).</p>
+
+  <aside class="go-deeper">
+    <p><strong>📐 Want the real math?</strong></p>
+    <ul>
+      <li><a href="../chapters/08-how-bitcoin-works/04-where-every-lock-sits.html">Chapter 8, lesson 4: Where every cryptographic lock sits</a></li>
+      <li><a href="../chapters/13-saving-bitcoin/01-which-coins-are-exposed.html">Chapter 13, lesson 1: Which coins are actually exposed?</a> (with live numbers and sources)</li>
+    </ul>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Most addresses show only a fingerprint of your lock. The lock itself appears when you spend.</li>
+      <li>Locks are on display for reused addresses, the oldest coins, Taproot (<code>bc1p</code>) addresses, and briefly during any payment.</li>
+      <li>Roughly a third of all bitcoin sits behind a lock that's already showing.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="1">
+      <p>Which coins would a future quantum attacker go after first?</p>
+      <ol class="opts">
+        <li>Coins on fresh addresses that have never sent anything</li>
+        <li>Coins whose lock is already on display, like reused addresses and very old coins</li>
+        <li>Coins held on hardware wallets</li>
+        <li>The most recently mined coins</li>
+      </ol>
+      <p class="explain">An attacker needs the lock (the public key) to work backwards from. Fresh addresses only show a fingerprint,
+        so there's nothing to start from until the owner spends.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

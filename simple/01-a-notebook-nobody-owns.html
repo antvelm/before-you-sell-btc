@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A notebook nobody owns · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What Bitcoin actually is, in plain words: a shared notebook of payments, guarded by locks and keys.">
+  <meta property="og:title" content="A notebook nobody owns · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What Bitcoin actually is, in plain words: a shared notebook of payments, guarded by locks and keys.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="1">
+<main>
+  <h1>A notebook nobody owns</h1>
+  <p class="lede">Before we get to quantum anything, here's what Bitcoin actually is. It's simpler, and stranger, than most people think.</p>
+
+  <h2 id="notebook">A giant shared notebook</h2>
+  <p>Picture a notebook that lists every Bitcoin payment ever made. "This went from here to there." Page after page, since 2009.
+    That's it. There's no vault full of coins somewhere. The notebook <em>is</em> Bitcoin.</p>
+  <p>Now picture tens of thousands of computers around the world, each keeping its own identical copy and constantly comparing notes.
+    There's no bank, no head office, no "Bitcoin Inc." If someone scribbles in their own copy, everyone else just ignores it.</p>
+
+  <figure class="notebook" aria-label="A page from the shared notebook, simplified">
+    <p class="page-h">📒 One page of the notebook (simplified)</p>
+    <ol>
+      <li>2 coins → can be moved by whoever opens 🔒 lock #7f3a…</li>
+      <li>0.5 coins → can be moved by whoever opens 🔒 lock #c019…</li>
+      <li>1.2 coins → can be moved by whoever opens 🔒 lock #9be4…</li>
+    </ol>
+  </figure>
+
+  <h2 id="locks">Coins have locks, not names</h2>
+  <p>Look closely at that page. It doesn't say "Alice owns 2 coins". The notebook has no idea who Alice is. It only knows
+    <strong>locks</strong>: "these coins can be moved by whoever can open this lock".</p>
+  <p>Opening a lock means proving you hold the matching <strong>key</strong>. Prove it, and the network lets you write a new line
+    moving the coins to someone else's lock. Can't prove it? Then you can't, full stop. There's no customer service and no
+    "forgot my password" link.</p>
+
+  <h2 id="wallet">So what's in your wallet?</h2>
+  <p>Here's the twist: a Bitcoin wallet doesn't hold any coins. The coins only exist as lines in the notebook. Your wallet holds your
+    <strong>secret key</strong>, which is just a very, very large random number. That's all.</p>
+  <ul>
+    <li><strong>Lose the secret key:</strong> your coins are stuck forever. Nobody can get them out.</li>
+    <li><strong>Someone copies your secret key:</strong> they can move your coins, and nobody can undo it.</li>
+  </ul>
+  <p>So the question "is Bitcoin safe?" really boils down to this: <em>can anyone open a lock without the key?</em> The locks are made
+    of cryptography, and the rest of this story is about how they work and whether quantum computers can pick them.</p>
+
+  <h2 id="mining">Who writes the next page?</h2>
+  <p>About every 10 minutes, a new page of payments gets added. To decide who gets to write it, computers around the world race to
+    solve a deliberately silly puzzle (you'll play a mini version in part 2). The winner adds the page and earns some newly made
+    coins. That race is called <strong>mining</strong>, and it makes rewriting old pages ridiculously expensive: you'd have to
+    out-race everyone else, for every page since the one you changed.</p>
+
+  <aside class="go-deeper">
+    <p><strong>📐 Want the real math?</strong> The full course covers this in
+      <a href="../chapters/08-how-bitcoin-works/">Chapter 8: How Bitcoin actually works</a>.</p>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Bitcoin is a notebook of payments, copied by thousands of computers, with nobody in charge.</li>
+      <li>Coins are tied to locks, not names. Your wallet stores the secret key that opens your lock.</li>
+      <li>Bitcoin's safety comes down to one question: can anyone open a lock without the key?</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="1">
+      <p>What does your Bitcoin wallet actually hold?</p>
+      <ol class="opts">
+        <li>The coins themselves, like a digital purse</li>
+        <li>Your secret key, which proves you may move coins listed in the shared notebook</li>
+        <li>A login for your account at Bitcoin's headquarters</li>
+        <li>A photo of your passport</li>
+      </ol>
+      <p class="explain">The coins are just lines in the shared notebook. Your wallet holds the secret key that opens their lock.
+        There's no headquarters and no account to log in to.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

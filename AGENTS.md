@@ -42,6 +42,14 @@ Lessons are listed in `assets/js/chapters.js`.
   5. `<section class="quiz">` with 1–2 questions (markup in `assets/js/site.js`). The lesson is done when the quiz is all correct.
 - Asset paths from a lesson are `../../assets/...`. The footer is injected.
 
+### The no-math version
+
+`simple/` holds a second path for readers without the math ([BYS-OD-22](docs/decisions/BYS-OD-22_No_Math_Version_For_Everyone.md)),
+listed as `SIMPLE` in `assets/js/chapters.js`. Its pages use `<body data-chapter="simple">` (overview) and
+`data-chapter="simple" data-lesson="K"` (parts), with asset paths `../assets/...`. A part follows the lesson anatomy above, except:
+**no formulas and no KaTeX**, the deep dive is replaced by an `<aside class="go-deeper">` linking to the matching chapters, and the
+quiz has one question. When a fact in Chapter 0 or 13 changes, update it here too.
+
 Math is written as KaTeX: `\( … \)` inline and `\[ … \]` display.
 
 ## Voice

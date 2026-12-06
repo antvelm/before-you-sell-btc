@@ -105,4 +105,22 @@ export const CHAPTERS = [
     ] },
 ];
 
+/**
+ * The no-math version: one short path through the whole story for readers without the math
+ * (BYS-OD-22). It lives in simple/ instead of chapters/, and its progress is stored under the key
+ * 'simple'. site.js treats it like a chapter whose lessons are called "parts".
+ */
+export const SIMPLE = {
+  n: 'simple', dir: 'simple', slug: 'simple', title: 'The no-math version', track: 'simple', status: 'ready',
+  lessons: [
+    { slug: '01-a-notebook-nobody-owns',   title: 'A notebook nobody owns' },
+    { slug: '02-fingerprints',             title: 'Fingerprints for data' },
+    { slug: '03-keys-and-signatures',      title: 'Secret keys and magic signatures' },
+    { slug: '04-where-your-lock-shows',    title: 'Where your lock shows' },
+    { slug: '05-quantum-without-the-hype', title: 'Quantum computers without the hype' },
+    { slug: '06-new-locks',                title: 'New locks for a quantum world' },
+    { slug: '07-what-happens-now',         title: 'So what happens now?' },
+  ],
+};
+
 export const REPO_URL = 'https://github.com/antvelm/before-you-sell-btc';

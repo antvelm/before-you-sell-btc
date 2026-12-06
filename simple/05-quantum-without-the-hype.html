@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantum computers without the hype · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="What a quantum computer really is, the two tricks that matter for Bitcoin (Shor and Grover), and how far away the machine is.">
+  <meta property="og:title" content="Quantum computers without the hype · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="What a quantum computer really is, the two tricks that matter for Bitcoin (Shor and Grover), and how far away the machine is.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="5">
+<main>
+  <h1>Quantum computers without the hype</h1>
+  <p class="lede">A quantum computer isn't a faster laptop. It's a strange machine that's brilliant at a few very specific puzzles
+    and no better than a laptop at almost everything else.</p>
+
+  <h2 id="waves">Not "trying every answer at once"</h2>
+  <p>You'll often hear that quantum computers "try every answer at once". That's not quite right. If that's all they did, you'd
+    look inside and read out one random answer, almost certainly a wrong one.</p>
+  <p>The real trick is more like waves in a pond. A quantum computer juggles possibilities the way water juggles ripples. With a
+    clever setup, the ripples for wrong answers meet and <strong>cancel each other out</strong>, while the ripples for the right answer
+    <strong>pile up</strong>. Then you look, and the right answer is the one you're most likely to see.</p>
+  <p>The catch: lining the waves up only works when the puzzle has some hidden structure to exploit. Most puzzles don't. That's why
+    a quantum computer won't make your games, spreadsheets or web browsing any faster.</p>
+
+  <h2 id="shor">Trick 1: Shor's algorithm finds the hidden rhythm <span class="tag danger">bad news</span></h2>
+  <p>Bitcoin's one-way machine from part 3 has a hidden rhythm inside it: keep cranking it and the results eventually repeat, like a
+    song coming back to its chorus. The song is so long that no normal computer could ever hear the chorus come round.</p>
+  <p>A quantum computer running <span class="t-quantum">Shor's algorithm</span> can hear the beat, using exactly that wave trick.
+    And once you know the rhythm, you can work backwards from a public key to its secret key.</p>
+  <p>This isn't "a bit faster". It turns "longer than the age of the universe" into "minutes to hours". <strong>This is the real threat
+    to Bitcoin's signatures.</strong></p>
+
+  <h2 id="grover">Trick 2: Grover's algorithm searches haystacks a bit faster <span class="tag pq">survivable</span></h2>
+  <p>Fingerprints (part 2) have no rhythm at all. They're designed to look like pure chaos. Against chaos, the best quantum trick is
+    <span class="t-quantum">Grover's algorithm</span>, which searches a haystack with fewer looks: for a million straws, about a thousand
+    looks instead of a million.</p>
+  <p>That sounds huge, until you try it on a Bitcoin-sized haystack:</p>
+
+  <figure class="widget" data-widget="simple-haystack" aria-labelledby="w-shay-title">
+    <p class="widget-title" id="w-shay-title">Search the haystack: normal vs. quantum</p>
+    <div class="widget-host"></div>
+    <figcaption>Slide the haystack size. Grover needs roughly as many looks as the haystack has straws <em>along one side</em> of a square
+      haystack: the square root, if you remember that from school.</figcaption>
+  </figure>
+
+  <h2 id="scorecard">The scorecard</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Part of Bitcoin</th><th scope="col">What a big quantum computer does to it</th></tr></thead>
+      <tbody>
+        <tr><td>Signatures and public keys (the one-way machine)</td><td>🔴 <strong>Broken</strong> by Shor's algorithm: secret keys can be worked out from visible locks</td></tr>
+        <tr><td>Fingerprints: addresses, mining, gluing the pages together</td><td>🟢 <strong>Fine</strong>: Grover only makes guessing somewhat easier</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="how-close">So how close is the machine?</h2>
+  <ul>
+    <li><strong>What it would take:</strong> in 2026, Google researchers estimated that breaking one Bitcoin key needs about
+      1,200 to 1,450 reliable ("error-corrected") qubits, built from under half a million physical ones.</li>
+    <li><strong>What exists:</strong> the best machines today have roughly 100 reliable qubits.</li>
+    <li><strong>The record:</strong> the biggest key of this kind ever cracked on a real quantum computer is a 15-bit toy.
+      Bitcoin's keys are 256-bit.</li>
+  </ul>
+  <p>Nobody knows when the gap closes. Some researchers think a capable machine could appear in the 2030s; others think much later.
+    Upgrading Bitcoin takes years, which is why people are preparing now and not when the machine shows up.</p>
+
+  <aside class="go-deeper">
+    <p><strong>📐 Want the real math?</strong></p>
+    <ul>
+      <li><a href="../chapters/09-quantum-computing/">Chapter 9: Quantum computing for skeptics</a> (qubits and interference, with a simulator)</li>
+      <li><a href="../chapters/10-shor/">Chapter 10: Shor's algorithm</a> (factor 15 and 21 live)</li>
+      <li><a href="../chapters/11-grover/">Chapter 11: Grover's algorithm</a></li>
+    </ul>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Quantum computers make wrong answers cancel out like waves. That only helps on puzzles with hidden structure.</li>
+      <li>Shor's algorithm finds the hidden rhythm in Bitcoin's one-way machine and runs it backwards. That's the real threat.</li>
+      <li>Grover's algorithm only speeds up haystack searches somewhat, so Bitcoin's fingerprints and mining stay safe.</li>
+      <li>Today's machines are far too small: the record is a 15-bit toy key.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="1">
+      <p>What would a big quantum computer actually break in Bitcoin?</p>
+      <ol class="opts">
+        <li>Everything: mining, fingerprints and signatures alike</li>
+        <li>The signatures: it could work out a secret key from a visible public key</li>
+        <li>Nothing: quantum computers are just faster laptops</li>
+        <li>Only the internet cables between computers</li>
+      </ol>
+      <p class="explain">Shor's algorithm breaks the one-way machine behind signatures. Fingerprints only get a little weaker from
+        Grover's algorithm, and they stay safe.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

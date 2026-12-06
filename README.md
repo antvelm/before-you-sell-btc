@@ -8,7 +8,10 @@ Grover → post-quantum cryptography → how Bitcoin could migrate.
 
 🌐 **Read it:** https://antvelm.net/before-you-sell-btc
 
-Every chapter has three layers:
+New to all this, or allergic to formulas? Start with **[the no-math version](https://antvelm.net/before-you-sell-btc/simple/)**:
+the whole story in 7 short parts (about 20 minutes) with blenders, padlocks and haystacks instead of equations.
+
+Every chapter of the full course has three layers:
 
 1. a **TL;DR** box (read only these and you still get the story),
 2. the **main text** with interactive widgets (high-school algebra is enough),

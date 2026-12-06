@@ -104,7 +104,7 @@ code { background: var(--bg-sunk); padding: 0.1em 0.35em; border-radius: 4px; ov
 /* ---------- layout ---------- */
 main { padding: 2rem 1rem 4rem; }
 main > * { max-width: var(--measure); margin-left: auto; margin-right: auto; }
-main > .wide, main > figure.widget, main > .chapter-grid, main > .hero { max-width: var(--wide); }
+main > .wide, main > figure.widget, main > .chapter-grid, main > .hero, main > .paths { max-width: var(--wide); }
 
 h1, h2, h3, h4 { font-family: var(--font-ui); line-height: 1.25; letter-spacing: -0.01em; }
 h1 { font-size: clamp(2rem, 5vw, 2.9rem); margin: 0.5rem auto 0.75rem; }
@@ -260,6 +260,51 @@ a.chapter-card:hover { border-color: var(--fg-muted); }
 .chapter-card .meta { margin-top: auto; display: flex; gap: 0.5rem; align-items: center; font-size: 0.8rem; color: var(--fg-muted); }
 .chapter-card.soon { opacity: 0.6; box-shadow: none; }
 .chapter-card .done { color: var(--c-pq); font-weight: 700; }
+
+/* ---------- two ways to read (landing) and the no-math version ---------- */
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.9rem; margin-block: 1.5rem 2rem; }
+.path-card {
+  display: flex; flex-direction: column; gap: 0.4rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+  background: var(--bg-elev); border: 1px solid var(--border); border-top: 4px solid var(--fg-muted);
+  box-shadow: var(--shadow); font-family: var(--font-ui);
+}
+.path-card.simple { border-top-color: var(--accent); }
+.path-card.full { border-top-color: var(--c-classical); }
+.path-card h3 { margin: 0; font-size: 1.15rem; }
+.path-card p { margin: 0; font-size: 0.98rem; }
+.path-card .who { color: var(--fg-muted); font-size: 0.9rem; }
+.path-card .go { margin-top: auto; padding-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.path-card .done { color: var(--c-pq); font-weight: 700; }
+.tag.simple { color: var(--accent); }
+.simple-offer { font-family: var(--font-ui); font-size: 0.95rem; color: var(--fg-muted); border: 1px dashed var(--border); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
+
+/* "Want the real math?" pointer at the end of a no-math part */
+.go-deeper { border-radius: var(--radius); padding: 0.9rem 1.1rem; margin-block: 2rem; border: 1px dashed color-mix(in srgb, var(--c-classical) 45%, var(--border)); background: var(--bg-elev); font-family: var(--font-ui); font-size: 0.95rem; }
+.go-deeper > :first-child { margin-top: 0; } .go-deeper > :last-child { margin-bottom: 0; }
+.go-deeper ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+
+/* A static page from the shared notebook (no-math part 1) */
+.notebook { font-family: var(--font-mono); font-size: 0.92rem; background: var(--bg-elev); border: 1px solid var(--border); border-left: 6px double var(--fg-muted);
+  border-radius: 6px; padding: 0.75rem 1rem; box-shadow: var(--shadow); }
+.notebook .page-h { font-family: var(--font-ui); font-weight: 700; color: var(--fg-muted); margin: 0 0 0.4rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.notebook ol { margin: 0; padding-left: 1.4rem; }
+.notebook li { margin-block: 0.3rem; }
+
+/* Side-by-side arguments (no verdict) */
+.two-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.9rem; margin-block: 1.25rem; }
+.two-sides > div { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; background: var(--bg-elev); }
+.two-sides h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.two-sides p { margin: 0.4rem 0; }
+.two-sides .src { font-family: var(--font-ui); font-size: 0.85rem; color: var(--fg-muted); }
+
+/* Static size bars: the width shows size, the text says it, so nothing relies on the bar alone */
+.size-bars { display: grid; gap: 0.55rem; font-family: var(--font-ui); font-size: 0.95rem; margin: 0; padding: 0; list-style: none; }
+.size-bars li { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: 0.6rem; align-items: center; }
+.size-bars .bar { position: relative; height: 1.6rem; background: var(--bg-sunk); border-radius: 4px; }
+.size-bars .bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--c-pq); min-width: 3px; }
+.size-bars .bar > span.range { background: repeating-linear-gradient(45deg, var(--c-pq) 0 6px, color-mix(in srgb, var(--c-pq) 45%, transparent) 6px 12px); }
+.size-bars li.today .bar > span { background: var(--c-classical); }
+@media (max-width: 600px) { .size-bars li { grid-template-columns: 1fr; gap: 0.15rem; } }
 
 /* ---------- footer ---------- */
 .chapter-nav { max-width: var(--measure); margin: 3rem auto 0; display: flex; justify-content: space-between; gap: 1rem; font-family: var(--font-ui); }

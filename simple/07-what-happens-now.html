@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>So what happens now? · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin could move to quantum-safe locks, the debate over coins nobody moves, and the few things that are actually in your hands.">
+  <meta property="og:title" content="So what happens now? · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin could move to quantum-safe locks, the debate over coins nobody moves, and the few things that are actually in your hands.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="7">
+<main>
+  <h1>So what happens now?</h1>
+  <p class="lede">The math problem is mostly solved. The people problem isn't. Here's the plan, the big argument, and the few
+    things that are actually in your hands.</p>
+
+  <h2 id="plan">The upgrade, in three steps</h2>
+  <ol>
+    <li><strong>Pick a new lock.</strong> Developers have to choose a post-quantum signature and design how it fits into Bitcoin.
+      In December 2026, nine prominent Bitcoin developers called this their top priority and aimed to have a draft design by the end
+      of January 2027, while saying they were "not aware of any concrete attacks".</li>
+    <li><strong>Everyone agrees.</strong> Bitcoin has no boss. An upgrade only happens when the people running it (node operators,
+      miners, exchanges, wallet makers) choose to adopt it. That usually takes years.</li>
+    <li><strong>Everyone moves their coins.</strong> Each owner has to send their coins to a new quantum-safe address. That's millions
+      of people and millions of payments, and the notebook only fits so many per page.</li>
+  </ol>
+  <p>There are already written proposals, all still drafts. One (BIP-360) adds a new address type that keeps the lock hidden. Another
+    (BIP-361) sets out a timeline that would eventually stop the old locks from working.</p>
+
+  <h2 id="debate">The hardest question: what about coins nobody moves?</h2>
+  <p>Some coins will never move: keys that were lost, owners who have died, and the roughly 1.7 million coins in the oldest style,
+    many thought to belong to Bitcoin's creator, Satoshi. If a big quantum computer arrives, their locks are on display and up for
+    grabs. The Bitcoin world is split on what to do:</p>
+
+  <div class="two-sides">
+    <div>
+      <h3>🧊 "Freeze them, after a long warning"</h3>
+      <p>Whoever builds the first big quantum computer could grab millions of coins and dump them, hurting every honest holder.
+        A thief shouldn't win just because they own better hardware. Set a deadline years ahead, and after it, old locks stop working.</p>
+      <p class="src">The direction of BIP-361 (Lopp and co-authors).</p>
+    </div>
+    <div>
+      <h3>🗝️ "Never touch anyone's coins"</h3>
+      <p>Bitcoin's promise is that nobody can take or block your coins. Freezing them, even old ones, breaks that promise and sets a
+        precedent that could be used again. Some owners may simply be offline, and deserve their chance.</p>
+      <p class="src">Argued by many developers and holders in the same discussions.</p>
+    </div>
+  </div>
+  <p>There are middle paths too, like only letting old coins move slowly. Serious, well-meaning people land on both sides, and
+    this site doesn't pick one. <a href="../chapters/13-saving-bitcoin/03-the-freeze-debate.html">Chapter 13</a> lays out each
+    camp's best case with sources.</p>
+
+  <h2 id="you">What you can actually do</h2>
+  <ul>
+    <li><strong>Don't panic-move into "quantum-safe" coins or apps that promise magic.</strong> Right now, scams and rushed schemes are a
+      far bigger danger than quantum computers.</li>
+    <li><strong>Don't reuse addresses.</strong> Let your wallet give you a fresh address each time (most do by default). That keeps
+      your lock hidden behind its fingerprint.</li>
+    <li><strong>Keep your wallet software updated</strong>, and watch for when it supports Bitcoin's new quantum-safe address type,
+      once one exists. Moving your coins to it will be the real fix.</li>
+    <li><strong>Read headlines with one question:</strong> "Which algorithm was broken, and how big was the key?" If the answer is
+      "none", "a theoretical paper" or "a 15-bit toy key", it isn't a break.</li>
+  </ul>
+
+  <aside class="callout note">
+    <p><span class="label">Not financial advice:</span> this site explains how the locks work, not whether to buy, hold or sell.
+      Those are your calls.</p>
+  </aside>
+
+  <h2 id="done">You made it</h2>
+  <p>You now know more about Bitcoin's cryptography than most headlines do. If you want to see the real math, with something to
+    play with at every step, the full course starts with <a href="../chapters/00-why-care/">Chapter 0</a>. It's longer and it
+    uses formulas, but you already know the plot.</p>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>The fix exists: post-quantum signatures. The slow part is agreeing on one and moving millions of coins.</li>
+      <li>Whether to freeze coins that never move is a real values debate, with serious people on both sides.</li>
+      <li>Your best moves today: don't panic, don't reuse addresses, keep your wallet updated, and ask "what exactly was broken?"</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="1">
+      <p>A headline screams "Quantum computer breaks encryption!" What's the most useful first question?</p>
+      <ol class="opts">
+        <li>How far has the price dropped?</li>
+        <li>Which exact algorithm was broken, and how big was the key?</li>
+        <li>Which app promises to make my coins quantum-safe tonight?</li>
+        <li>Which celebrity posted about it?</li>
+      </ol>
+      <p class="explain">A real break names an algorithm and a key size. Bitcoin uses 256-bit keys; the biggest key of its kind broken
+        on quantum hardware so far is 15 bits.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

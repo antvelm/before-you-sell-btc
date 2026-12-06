@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret keys and magic signatures · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="How Bitcoin proves a coin is yours without showing your key: a one-way machine and a signature only you can make.">
+  <meta property="og:title" content="Secret keys and magic signatures · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="How Bitcoin proves a coin is yours without showing your key: a one-way machine and a signature only you can make.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="3">
+<main>
+  <h1>Secret keys and magic signatures</h1>
+  <p class="lede">How do you prove a lock is yours without ever showing anyone the key? With a trick that's easy forwards and
+    hopeless backwards.</p>
+
+  <h2 id="big">Your secret key is a ridiculous number</h2>
+  <p>Your secret key is a random number about 78 digits long. For comparison, the number of grains of sand on every beach on
+    Earth is a 19-digit number.</p>
+  <p>Could someone just guess yours? Suppose every person on Earth checked a billion keys per second, starting at the Big Bang.
+    By today they'd have checked less than a trillionth of a trillionth of a trillionth of all possible keys. Guessing is out.</p>
+
+  <h2 id="one-way">The one-way machine</h2>
+  <p>From your secret key, your wallet works out your <strong>public key</strong>. That's the shape of your lock, and it's fine for
+    everyone to see it. Bitcoin uses a special kind of math for this (elliptic curves), but you don't need the math, only how
+    the machine behaves:</p>
+  <ul>
+    <li><strong>Secret key → public key:</strong> instant. Your phone does it in a blink.</li>
+    <li><strong>Public key → secret key:</strong> as far as anyone knows, no normal computer has a shortcut. It's back to guessing.</li>
+  </ul>
+  <p>It's like mixing paint. Stirring blue and yellow into green takes a second. Getting the blue back out of the green? Good luck.</p>
+  <p>Here's a toy one-way machine. Pick a size, then watch your device try to run it backwards.</p>
+
+  <figure class="widget" data-widget="simple-guess-secret" aria-labelledby="w-sgs-title">
+    <p class="widget-title" id="w-sgs-title">Run the one-way machine backwards</p>
+    <div class="widget-host"></div>
+    <figcaption>A toy machine (repeated multiplying on a giant clock), not Bitcoin's real one, but it behaves the same way: quick forwards,
+      guessing backwards. Real attackers are smarter than counting 1, 2, 3, but against Bitcoin's keys even the smartest known
+      methods are hopeless for normal computers.</figcaption>
+  </figure>
+
+  <h2 id="signatures">Signatures: proving it without showing it</h2>
+  <p>When you spend coins, your wallet uses your secret key to make a <strong>signature</strong> for that exact payment, say
+    "send 0.1 coins to Dave". Anyone can check the signature against your public key. Nobody can make one without the secret key.</p>
+  <p>Think of a wax seal that only your ring can press, and that's welded to the letter. If someone changes "0.1 coins to Dave" into
+    "10 coins to Eve", the seal no longer fits. And your secret key never leaves your wallet.</p>
+  <p>That's how Bitcoin works without accounts or passwords:</p>
+  <ul>
+    <li><strong>Lock</strong> = your public key (everyone can see it)</li>
+    <li><strong>Key</strong> = your secret key (only you have it)</li>
+    <li><strong>Proof</strong> = a signature (fresh for every payment)</li>
+  </ul>
+
+  <aside class="callout warn">
+    <p><span class="label">Hold on to this:</span> the whole quantum scare is about one thing. A big enough
+      <span class="t-quantum">quantum computer</span> could run this one-way machine backwards, getting the secret key from the
+      public key without guessing. Remember the "longer than the universe" number from the widget? It would skip it.</p>
+  </aside>
+
+  <aside class="go-deeper">
+    <p><strong>📐 Want the real math?</strong></p>
+    <ul>
+      <li><a href="../chapters/05-diffie-hellman/">Chapter 5: Diffie–Hellman &amp; the discrete log</a> (the paint-mixing trick, for real)</li>
+      <li><a href="../chapters/06-elliptic-curves/">Chapter 6: Elliptic curves</a> (Bitcoin's actual one-way machine)</li>
+      <li><a href="../chapters/07-signatures/">Chapter 7: Digital signatures</a> (how the seal is made and checked)</li>
+    </ul>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Your secret key is a random 78-digit number: far too many possibilities to guess.</li>
+      <li>Your public key (the lock) comes from your secret key through a one-way machine: instant forwards, hopeless backwards for normal computers.</li>
+      <li>A signature proves you hold the secret key for one specific payment, without revealing the key.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="1">
+      <p>Why is it safe, today, for everyone to see your public key?</p>
+      <ol class="opts">
+        <li>Because it's protected by a password</li>
+        <li>Because working the secret key out from it would take normal computers far longer than the age of the universe</li>
+        <li>Because Bitcoin deletes it after every payment</li>
+        <li>Because public keys are fake decoys</li>
+      </ol>
+      <p class="explain">The one-way machine is instant forwards and, for normal computers, hopeless backwards. That's the only thing
+        protecting the key, and it's exactly what a large quantum computer would change.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

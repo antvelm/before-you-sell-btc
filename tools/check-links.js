@@ -1,10 +1,10 @@
 // Static checks for the site (run in CI): every relative href/src resolves to a file,
 // no root-absolute links (the site is served under a sub-path), every data-widget has a module,
-// and every chapter marked 'ready' in chapters.js has a page.
+// and every chapter marked 'ready' in chapters.js (plus the no-math version) has its pages.
 import { readFile, readdir, access } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHAPTERS } from '../assets/js/chapters.js';
+import { CHAPTERS, SIMPLE } from '../assets/js/chapters.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOWED_ABSOLUTE = new Set(['/artifacts']);
@@ -40,8 +40,10 @@ for (const file of await htmlFiles(ROOT)) {
   }
 }
 
-for (const c of CHAPTERS.filter((c) => c.status === 'ready')) {
-  const overview = join(ROOT, 'chapters', c.slug, 'index.html');
+// The no-math version (simple/) is checked like a chapter: overview, parts, takeaways, quizzes.
+for (const c of [SIMPLE, ...CHAPTERS].filter((c) => c.status === 'ready')) {
+  const dir = join(ROOT, c.dir || join('chapters', c.slug));
+  const overview = join(dir, 'index.html');
   if (!await exists(overview)) errors.push(`chapters.js: chapter ${c.n} is 'ready' but ${relative(ROOT, overview)} is missing`);
   else {
     const html = await readFile(overview, 'utf8');
@@ -50,7 +52,7 @@ for (const c of CHAPTERS.filter((c) => c.status === 'ready')) {
   }
   if (!c.lessons?.length) errors.push(`chapters.js: chapter ${c.n} is 'ready' but has no lessons`);
   for (const [i, l] of (c.lessons || []).entries()) {
-    const page = join(ROOT, 'chapters', c.slug, `${l.slug}.html`);
+    const page = join(dir, `${l.slug}.html`);
     if (!await exists(page)) { errors.push(`chapters.js: lesson ${c.n}.${i + 1} → ${relative(ROOT, page)} is missing`); continue; }
     const html = await readFile(page, 'utf8');
     if (!html.includes(`data-chapter="${c.n}"`) || !html.includes(`data-lesson="${i + 1}"`)) {

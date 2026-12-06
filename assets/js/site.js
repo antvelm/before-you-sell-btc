@@ -7,8 +7,9 @@
  *   landing page        – no data-chapter; fills #chapter-grid
  *   chapter overview    – data-chapter="N"; fills #lesson-list
  *   lesson              – data-chapter="N" data-lesson="K" (1-based)
+ *   no-math version     – data-chapter="simple" (overview) and data-lesson="K" (its parts)
  */
-import { CHAPTERS, REPO_URL } from './chapters.js';
+import { CHAPTERS, SIMPLE, REPO_URL } from './chapters.js';
 
 const ROOT = new URL('../../', import.meta.url);           // site root
 const ASSETS = new URL('../', import.meta.url);            // assets/
@@ -17,8 +18,16 @@ const PROGRESS_KEY = 'bysb:progress.v2';
 const url = (path) => new URL(path, ROOT).href;
 const isReady = (c) => c.status === 'ready';
 const lessonsOf = (c) => c.lessons || [];
-export const chapterUrl = (c) => url(`chapters/${c.slug}/`);
-export const lessonUrl = (c, k) => url(`chapters/${c.slug}/${lessonsOf(c)[k - 1].slug}.html`);
+const isSimple = (c) => c === SIMPLE;
+const dirOf = (c) => c.dir || `chapters/${c.slug}`;
+/** What a lesson is called: the no-math version has "parts", chapters have "lessons". */
+const unit = (c) => (isSimple(c) ? 'part' : 'lesson');
+const Unit = (c) => (isSimple(c) ? 'Part' : 'Lesson');
+/** "Chapter 4 · Public-key crypto & RSA", or just "The no-math version". */
+const chapterName = (c) => (isSimple(c) ? c.title : `Chapter ${c.n} · ${c.title}`);
+const chapterShort = (c) => (isSimple(c) ? c.title : `${c.n}. ${c.title}`);
+export const chapterUrl = (c) => url(`${dirOf(c)}/`);
+export const lessonUrl = (c, k) => url(`${dirOf(c)}/${lessonsOf(c)[k - 1].slug}.html`);
 
 // ---------- progress (localStorage only; nothing leaves the browser) ----------
 // Shape: { [chapterN]: { visited: true, lessons: { [k]: { visited, done, quiz: { [qi]: true|false } } } } }
@@ -45,9 +54,9 @@ export function lessonsDone(c, progress = loadProgress()) {
 function buildHeader(current) {
   const header = document.createElement('header');
   header.className = 'site-header';
-  const options = CHAPTERS.map((c) =>
+  const options = [SIMPLE, ...CHAPTERS].map((c) =>
     `<option value="${isReady(c) ? chapterUrl(c) : ''}" ${c.n === current?.n ? 'selected' : ''} ${isReady(c) ? '' : 'disabled'}>` +
-    `${c.n}. ${c.title}${isReady(c) ? '' : ' (soon)'}</option>`).join('');
+    `${isSimple(c) ? '★ The no-math version (20 min)' : chapterShort(c)}${isReady(c) ? '' : ' (soon)'}</option>`).join('');
   header.innerHTML = `
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="inner">
@@ -94,11 +103,11 @@ function buildHeader(current) {
 // ---------- lesson stepper (top of a lesson page) ----------
 function lessonDots(c, activeK) {
   const ls = loadProgress()[c.n]?.lessons || {};
-  return `<ol class="lesson-dots" aria-label="Lessons in this chapter">${lessonsOf(c).map((l, i) => {
+  return `<ol class="lesson-dots" aria-label="${Unit(c)}s in this ${isSimple(c) ? 'path' : 'chapter'}">${lessonsOf(c).map((l, i) => {
     const k = i + 1;
     const done = ls[k]?.done;
     const cls = [k === activeK ? 'active' : '', done ? 'done' : ''].join(' ').trim();
-    const label = `Lesson ${k}: ${l.title}${done ? ' (done)' : ''}${k === activeK ? ' (you are here)' : ''}`;
+    const label = `${Unit(c)} ${k}: ${l.title}${done ? ' (done)' : ''}${k === activeK ? ' (you are here)' : ''}`;
     return `<li class="${cls}"><a href="${lessonUrl(c, k)}" aria-label="${label}" title="${label}"
       ${k === activeK ? 'aria-current="step"' : ''}>${done ? '✓' : k}</a></li>`;
   }).join('')}</ol>`;
@@ -109,10 +118,11 @@ function buildLessonHeader(c, k) {
   const total = lessonsOf(c).length;
   const wrap = document.createElement('div');
   wrap.className = 'lesson-head';
-  wrap.innerHTML = `<p class="kicker"><a href="${chapterUrl(c)}">Chapter ${c.n} · ${c.title}</a> · Lesson ${k} of ${total}</p>
+  wrap.innerHTML = `<p class="kicker"><a href="${chapterUrl(c)}">${chapterName(c)}</a> · ${Unit(c)} ${k} of ${total}</p>
     ${lessonDots(c, k)}`;
   if (h1) h1.before(wrap); else document.querySelector('main').prepend(wrap);
-  document.title = `${lessonsOf(c)[k - 1].title} · Ch ${c.n} ${c.title} · Read This Before You Sell Your Bitcoin`;
+  const where = isSimple(c) ? c.title : `Ch ${c.n} ${c.title}`;
+  document.title = `${lessonsOf(c)[k - 1].title} · ${where} · Read This Before You Sell Your Bitcoin`;
 }
 function refreshLessonDots(c, k) {
   const old = document.querySelector('.lesson-head .lesson-dots');
@@ -132,10 +142,32 @@ function renderLessonList(el, c) {
   const cta = document.createElement('p');
   cta.className = 'lesson-cta';
   const k = firstOpen === -1 ? 1 : firstOpen + 1;
-  const label = done === 0 ? 'Start lesson 1 →' : firstOpen === -1 ? 'All done! Review lesson 1 →' : `Continue with lesson ${k} →`;
+  const u = unit(c);
+  const label = done === 0 ? `Start ${u} 1 →` : firstOpen === -1 ? `All done! Review ${u} 1 →` : `Continue with ${u} ${k} →`;
   cta.innerHTML = `<a class="btn primary" href="${lessonUrl(c, k)}">${label}</a>
-    <span class="muted">${done} of ${lessonsOf(c).length} lessons done</span>`;
+    <span class="muted">${done} of ${lessonsOf(c).length} ${u}s done</span>`;
   el.after(cta);
+}
+
+// ---------- pointers between the two ways of reading ----------
+/** On a chapter overview: offer the no-math version to readers who find the chapter heavy. */
+function offerSimpleVersion() {
+  const anchor = document.querySelector('main .tldr') || document.querySelector('main h1');
+  if (!anchor) return;
+  const p = document.createElement('p');
+  p.className = 'simple-offer';
+  p.innerHTML = `<span aria-hidden="true">🧸</span> Too much math? <a href="${chapterUrl(SIMPLE)}">The no-math version</a>
+    tells the whole story with blenders, padlocks and haystacks, in about 20 minutes.`;
+  anchor.after(p);
+}
+
+/** On the landing page: progress on the no-math version's card. */
+function renderSimpleProgress(el) {
+  const total = lessonsOf(SIMPLE).length;
+  const done = lessonsDone(SIMPLE);
+  el.innerHTML = done === 0 ? `${total} short parts · about 20 minutes`
+    : done === total ? '<span class="done">✓ All parts done</span>'
+      : `${done} of ${total} parts done · <a href="${lessonUrl(SIMPLE, done + 1)}">continue</a>`;
 }
 
 // ---------- footer ----------
@@ -143,7 +175,8 @@ function navLink(cls, small, href, text) {
   return `<a class="${cls}" href="${href}"><small>${small}</small>${text}</a>`;
 }
 function buildFooter(current, k) {
-  if (current) {
+  if (current && isSimple(current)) buildSimpleNav(current, k);
+  else if (current) {
     const idx = CHAPTERS.findIndex((c) => c.n === current.n);
     const prevCh = CHAPTERS.slice(0, idx).reverse().find(isReady);
     const nextCh = CHAPTERS.slice(idx + 1).find(isReady);
@@ -171,7 +204,9 @@ function buildFooter(current, k) {
     document.querySelector('main').append(nav);
   }
 
-  const where = current ? `Ch ${current.n}: ${current.title}${k ? ` / Lesson ${k}: ${lessonsOf(current)[k - 1].title}` : ''}` : 'General';
+  const where = current
+    ? `${isSimple(current) ? current.title : `Ch ${current.n}: ${current.title}`}${k ? ` / ${Unit(current)} ${k}: ${lessonsOf(current)[k - 1].title}` : ''}`
+    : 'General';
   const issueBody = `Page: ${location.pathname}\n\nWhat's wrong / unclear:\n\n\nSuggested fix (optional):\n`;
   const issueHref = `${REPO_URL}/issues/new?title=${encodeURIComponent(`[${where}] `)}&body=${encodeURIComponent(issueBody)}`;
   const footer = document.createElement('footer');
@@ -186,6 +221,30 @@ function buildFooter(current, k) {
         <a href="${REPO_URL}" rel="noopener">Source</a>. No trackers, no cookies.</div>
     </div>`;
   document.body.append(footer);
+}
+
+/** Prev/next for the no-math version. Its last part hands over to the full course. */
+function buildSimpleNav(c, k) {
+  const total = lessonsOf(c).length;
+  const first = CHAPTERS.find(isReady);
+  const full = navLink('next', 'Want the real math? →', chapterUrl(first), `The full course: ${chapterShort(first)}`);
+  let prev = '', next = '';
+  if (k) {
+    prev = k > 1
+      ? navLink('prev', '← Previous part', lessonUrl(c, k - 1), `${k - 1}. ${lessonsOf(c)[k - 2].title}`)
+      : navLink('prev', '← Overview', chapterUrl(c), c.title);
+    next = k < total
+      ? navLink('next', 'Next part →', lessonUrl(c, k + 1), `${k + 1}. ${lessonsOf(c)[k].title}`)
+      : full;
+  } else {
+    prev = navLink('prev', '← Home', url('index.html'), 'Read This Before You Sell Your Bitcoin');
+    next = navLink('next', 'Start →', lessonUrl(c, 1), `1. ${lessonsOf(c)[0].title}`);
+  }
+  const nav = document.createElement('nav');
+  nav.className = 'chapter-nav';
+  nav.setAttribute('aria-label', k ? 'Part navigation' : 'Navigation');
+  nav.innerHTML = prev + next;
+  document.querySelector('main').append(nav);
 }
 
 // ---------- KaTeX ----------
@@ -250,7 +309,7 @@ function setupQuiz(quiz, chapter, k) {
     const complete = state.size === qs.length && right === qs.length;
     score.textContent = state.size === qs.length
       ? (complete
-        ? `${right} / ${qs.length} correct 🎉 Lesson complete.`
+        ? `${right} / ${qs.length} correct 🎉 ${chapter ? Unit(chapter) : 'Lesson'} complete.`
         : `${right} / ${qs.length} correct. Re-read the bit you missed and try again.`)
       : '';
     if (chapter && k) {
@@ -321,7 +380,7 @@ function renderChapterGrid(el) {
 // ---------- boot ----------
 function boot() {
   const n = document.body.dataset.chapter;
-  const current = n !== undefined ? CHAPTERS.find((c) => c.n === Number(n)) : null;
+  const current = n !== undefined ? [SIMPLE, ...CHAPTERS].find((c) => String(c.n) === n) : null;
   const k = current && document.body.dataset.lesson ? Number(document.body.dataset.lesson) : null;
   const main = document.querySelector('main');
   if (main && !main.id) main.id = 'main';
@@ -333,6 +392,9 @@ function boot() {
   if (grid) renderChapterGrid(grid);
   const list = document.getElementById('lesson-list');
   if (list && current) renderLessonList(list, current);
+  if (current && !k && !isSimple(current)) offerSimpleVersion();
+  const simpleProgress = document.getElementById('simple-progress');
+  if (simpleProgress) renderSimpleProgress(simpleProgress);
   document.querySelectorAll('.quiz').forEach((q) => setupQuiz(q, current, k));
   renderMath();
   mountWidgets();

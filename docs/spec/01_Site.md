@@ -1,6 +1,6 @@
 # 01: Read This Before You Sell Your Bitcoin, the site
 
-**Status:** living · **Date:** 2026-12-05 · **Decisions:** [BYS-OD-1](../decisions/BYS-OD-1_Audience_Is_Curious_Developers.md), [BYS-OD-2](../decisions/BYS-OD-2_Fifteen_Chapters_Bitcoin_Before_Quantum.md), [BYS-OD-3](../decisions/BYS-OD-3_Static_Site_No_Build_No_Dependencies.md), [BYS-OD-4](../decisions/BYS-OD-4_MIT_Code_CC_BY_Content.md), [BYS-OD-5](../decisions/BYS-OD-5_Title_Read_This_Before_You_Sell.md), [BYS-OD-6](../decisions/BYS-OD-6_English_Only_Translation_Friendly.md), [BYS-OD-7](../decisions/BYS-OD-7_Pilot_Chapter_First.md), [BYS-OD-8](../decisions/BYS-OD-8_No_Backend.md), [BYS-OD-9](../decisions/BYS-OD-9_Friendly_Cheeky_No_Profanity.md), [BYS-OD-10](../decisions/BYS-OD-10_Not_Advice_And_Neutral_On_Debates.md), [BYS-OD-11](../decisions/BYS-OD-11_Three_Reading_Layers.md), [BYS-OD-12](../decisions/BYS-OD-12_Real_Math_In_The_Browser.md), [BYS-OD-13](../decisions/BYS-OD-13_Current_Events_In_One_Dated_File.md), [BYS-OD-14](../decisions/BYS-OD-14_Pull_Based_Deploy_From_Live_Branch.md), [BYS-OD-15](../decisions/BYS-OD-15_Editorial_Style_And_Colour_Code.md), [BYS-OD-16](../decisions/BYS-OD-16_Mobile_And_Accessible.md), [BYS-OD-17](../decisions/BYS-OD-17_No_Analytics.md), [BYS-OD-18](../decisions/BYS-OD-18_Public_Corrections_Via_Issues.md), [BYS-OD-19](../decisions/BYS-OD-19_Official_Test_Vectors_Gate_Deploy.md), [BYS-OD-20](../decisions/BYS-OD-20_Credit_As_antvelm.md), [BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md) (open)
+**Status:** living · **Date:** 2026-12-05 · **Decisions:** [BYS-OD-1](../decisions/BYS-OD-1_Audience_Is_Curious_Developers.md), [BYS-OD-2](../decisions/BYS-OD-2_Fifteen_Chapters_Bitcoin_Before_Quantum.md), [BYS-OD-3](../decisions/BYS-OD-3_Static_Site_No_Build_No_Dependencies.md), [BYS-OD-4](../decisions/BYS-OD-4_MIT_Code_CC_BY_Content.md), [BYS-OD-5](../decisions/BYS-OD-5_Title_Read_This_Before_You_Sell.md), [BYS-OD-6](../decisions/BYS-OD-6_English_Only_Translation_Friendly.md), [BYS-OD-7](../decisions/BYS-OD-7_Pilot_Chapter_First.md), [BYS-OD-8](../decisions/BYS-OD-8_No_Backend.md), [BYS-OD-9](../decisions/BYS-OD-9_Friendly_Cheeky_No_Profanity.md), [BYS-OD-10](../decisions/BYS-OD-10_Not_Advice_And_Neutral_On_Debates.md), [BYS-OD-11](../decisions/BYS-OD-11_Three_Reading_Layers.md), [BYS-OD-12](../decisions/BYS-OD-12_Real_Math_In_The_Browser.md), [BYS-OD-13](../decisions/BYS-OD-13_Current_Events_In_One_Dated_File.md), [BYS-OD-14](../decisions/BYS-OD-14_Pull_Based_Deploy_From_Live_Branch.md), [BYS-OD-15](../decisions/BYS-OD-15_Editorial_Style_And_Colour_Code.md), [BYS-OD-16](../decisions/BYS-OD-16_Mobile_And_Accessible.md), [BYS-OD-17](../decisions/BYS-OD-17_No_Analytics.md), [BYS-OD-18](../decisions/BYS-OD-18_Public_Corrections_Via_Issues.md), [BYS-OD-19](../decisions/BYS-OD-19_Official_Test_Vectors_Gate_Deploy.md), [BYS-OD-20](../decisions/BYS-OD-20_Credit_As_antvelm.md), [BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md) (open), [BYS-OD-22](../decisions/BYS-OD-22_No_Math_Version_For_Everyone.md) (open)
 
 Agreed 2026-12-05 in a design interview between the owner (antvelm) and Claude. Each row
 summarises one decision record; the record is authoritative. Change a decision by writing a new one that supersedes it.
@@ -41,6 +41,7 @@ The trigger was the December 2026 "quantum scare".
 | [BYS-OD-19](../decisions/BYS-OD-19_Official_Test_Vectors_Gate_Deploy.md) | Verification | `node:test` against NIST/RFC/BIP vectors; CI blocks deploy on failure. |
 | [BYS-OD-20](../decisions/BYS-OD-20_Credit_As_antvelm.md) | Credit | "by antvelm", linked to GitHub. |
 | [BYS-OD-21](../decisions/BYS-OD-21_Chapters_Split_Into_Short_Lessons.md) | Lessons *(open)* | Each chapter is an overview page (TL;DR + lesson list) plus 5–10-minute lessons, each with a "You now know" takeaway and a 1–2 question check. |
+| [BYS-OD-22](../decisions/BYS-OD-22_No_Math_Version_For_Everyone.md) | No-math version *(open)* | A second path in `simple/` for everyone: 7 short parts, about 20 minutes, no formulas, analogies and 4 small widgets. Offered first on the landing page; the full course is unchanged. |
 
 ## Chapters
 
@@ -110,6 +111,10 @@ In build order. Statuses live on each task file.
 **Ongoing.**
 
 - [BYS-25](../tasks/BYS-25_State_Of_Play_Upkeep.md) Keep the state of play current
+
+**Phase 4: readers without the math.**
+
+- [BYS-26](../tasks/BYS-26_No_Math_Version.md) The no-math version
 
 ## Research
 

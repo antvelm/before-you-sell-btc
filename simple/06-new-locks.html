@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New locks for a quantum world · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Post-quantum signatures without the math: noisy puzzles (lattices), signatures made only of fingerprints (hash-based), and their size.">
+  <meta property="og:title" content="New locks for a quantum world · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Post-quantum signatures without the math: noisy puzzles (lattices), signatures made only of fingerprints (hash-based), and their size.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="6">
+<main>
+  <h1>New locks for a quantum world</h1>
+  <p class="lede">Good news: cryptographers saw this coming decades ago. <span class="t-pq">Post-quantum</span> locks already exist,
+    and in 2024 the US standards agency NIST published the first official ones.</p>
+
+  <p>The idea is simple: swap the one-way machine for one that has <strong>no hidden rhythm</strong> for Shor's algorithm to find.
+    There are two main families.</p>
+
+  <h2 id="noisy">Family 1: noisy puzzles</h2>
+  <p>Here's an easy puzzle. Two secret numbers, two clues:</p>
+  <ul>
+    <li>first + second = 10</li>
+    <li>first − second = 4</li>
+  </ul>
+  <p>You probably got 7 and 3 in a few seconds. Now the twist: each clue has a small random error mixed in, off by one in either direction:</p>
+  <ul>
+    <li>first + second ≈ 11</li>
+    <li>first − second ≈ 3</li>
+  </ul>
+  <p>Is it 7 and 3? 7 and 4? 6 and 4? They all fit about equally well. Now imagine hundreds of secret numbers and hundreds of
+    slightly-wrong clues. The errors snowball, and nobody knows a fast way to clean them up: not normal computers, and not quantum
+    computers either, as far as anyone can tell. The owner of the key knows the clean answer, which is what lets them sign.</p>
+  <p>This family is called <strong>lattice</strong> cryptography ("learning with errors"). NIST's standard is called
+    <strong>ML-DSA</strong>, and a sibling called Falcon is on the way.</p>
+  <ul>
+    <li><strong>Upside:</strong> fairly small and fast, as post-quantum locks go.</li>
+    <li><strong>Downside:</strong> the math is younger. In November 2026 a theoretical paper found a new quantum attack on some
+      related puzzles. Experts called it "galactic" (wildly impractical), and it doesn't apply to the standard's settings, but it was a
+      reminder that this family has had fewer decades of people trying to break it.</li>
+  </ul>
+
+  <h2 id="hash-based">Family 2: signatures made only of fingerprints</h2>
+  <p>This one is beautifully simple. Say you want to sign a yes-or-no answer:</p>
+  <ol>
+    <li>Write two secret random words: one for YES, one for NO.</li>
+    <li>Publish the <em>fingerprints</em> of both words. That's your lock.</li>
+    <li>To sign "YES", reveal the YES word. Anyone can blend it, see that it matches the published fingerprint, and know it came
+      from you, because nobody else could have guessed the word from its fingerprint.</li>
+  </ol>
+  <p>A real signature does this for 256 yes-or-no answers at once (one for each bit of the message's fingerprint). The catch: each set
+    of secret words works <strong>once</strong>. Sign two different messages and you've revealed enough words for a forger to mix and
+    match. Modern versions manage huge numbers of one-time keys in a tree so that you can sign many times safely. NIST's standard is
+    called <strong>SLH-DSA</strong>, and there are Bitcoin-specific designs like SHRINCS.</p>
+  <ul>
+    <li><strong>Upside:</strong> it relies only on fingerprints, which Bitcoin already trusts and which quantum computers barely dent (part 5).</li>
+    <li><strong>Downside:</strong> the signatures are big.</li>
+  </ul>
+
+  <h2 id="size">The catch: size</h2>
+  <p>Bitcoin's notebook pages have limited room. Bigger signatures mean fewer payments per page, or higher fees. Here's how big a single
+    signature is, in bytes:</p>
+  <figure aria-labelledby="sizes-cap">
+    <ul class="size-bars">
+      <li class="today"><span>Bitcoin today (Schnorr): <strong>64</strong></span><span class="bar" aria-hidden="true"><span style="width:0.8%"></span></span></li>
+      <li><span>Falcon-512 (lattice): <strong>about 666</strong></span><span class="bar" aria-hidden="true"><span style="width:8.5%"></span></span></li>
+      <li><span>ML-DSA-44 (lattice): <strong>2,420</strong></span><span class="bar" aria-hidden="true"><span style="width:30.8%"></span></span></li>
+      <li><span>SHRINCS (hash-based): <strong>548 to 4,619</strong></span><span class="bar" aria-hidden="true"><span class="range" style="width:58.8%"></span></span></li>
+      <li><span>SLH-DSA-128s (hash-based): <strong>7,856</strong></span><span class="bar" aria-hidden="true"><span style="width:100%"></span></span></li>
+    </ul>
+    <figcaption class="muted" id="sizes-cap">Signature sizes in bytes. SHRINCS (a draft proposal) varies with how it's used, so its bar is striped.
+      Every post-quantum option is roughly 10 to 120 times bigger than today's.</figcaption>
+  </figure>
+  <p>So picking Bitcoin's new lock is a trade-off between size, speed and how much you trust the math. There's no free lunch.</p>
+
+  <aside class="go-deeper">
+    <p><strong>📐 Want the real math?</strong> <a href="../chapters/12-post-quantum/">Chapter 12: Post-quantum cryptography</a> lets you
+      play with a 2-D lattice, a toy noisy-puzzle cipher, and a working one-time signature (including how it breaks if you reuse it).</p>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>Post-quantum locks use puzzles with no hidden rhythm for Shor's algorithm to find.</li>
+      <li>Lattice locks hide secrets in noisy puzzles; hash-based locks are built only from fingerprints.</li>
+      <li>Both exist today, but their signatures are roughly 10 to 120 times bigger than Bitcoin's current ones.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="1">
+      <p>Why do many Bitcoin developers like hash-based signatures, despite their size?</p>
+      <ol class="opts">
+        <li>They're the smallest signatures ever invented</li>
+        <li>Their safety rests only on fingerprints, which Bitcoin already trusts and quantum computers barely dent</li>
+        <li>They don't need a secret key at all</li>
+        <li>They make mining faster</li>
+      </ol>
+      <p class="explain">Hash-based signatures need nothing but a good fingerprint function, and Bitcoin has trusted SHA-256 since day one.
+        The price is size: kilobytes instead of 64 bytes.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

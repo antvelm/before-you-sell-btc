@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fingerprints for data · The no-math version · Read This Before You Sell Your Bitcoin</title>
+  <meta name="description" content="Hashing explained as a blender: any data in, a short fingerprint out, and no way back. Plus a mini mining game.">
+  <meta property="og:title" content="Fingerprints for data · The no-math version · Read This Before You Sell Your Bitcoin">
+  <meta property="og:description" content="Hashing explained as a blender: any data in, a short fingerprint out, and no way back. Plus a mini mining game.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <script src="../assets/js/theme-init.js"></script>
+  <script type="module" src="../assets/js/site.js"></script>
+</head>
+<body data-chapter="simple" data-lesson="2">
+<main>
+  <h1>Fingerprints for data</h1>
+  <p class="lede">Bitcoin's first magic trick is a blender that turns anything into a short fingerprint. And just like a smoothie,
+    you can't unblend it.</p>
+
+  <h2 id="blender">The blender</h2>
+  <p>A <strong>hash function</strong> is a blender for data. Throw in anything: a word, a book, a whole movie. Out comes a short
+    "fingerprint" that's always the same size. Bitcoin's blender is called <span class="t-classical">SHA-256</span>, and its
+    fingerprint is always 64 characters long, whatever you put in.</p>
+  <p>It follows three rules:</p>
+  <ol>
+    <li><strong>Same input, same fingerprint.</strong> Every time, on every computer in the world.</li>
+    <li><strong>Change one letter and the whole fingerprint changes.</strong> Not a little. Completely.</li>
+    <li><strong>No way back.</strong> Given a fingerprint, the only way to find what made it is to guess inputs and check.
+      You can't unblend a smoothie.</li>
+  </ol>
+  <p>Try it. We drew the start of each fingerprint as emoji so it's easier to compare.</p>
+
+  <figure class="widget" data-widget="simple-fingerprint" aria-labelledby="w-sfp-title">
+    <p class="widget-title" id="w-sfp-title">The fingerprint blender</p>
+    <div class="widget-host"></div>
+    <figcaption>These are real SHA-256 fingerprints, computed in your browser. Each emoji stands for one of the first 8 characters.</figcaption>
+  </figure>
+
+  <h2 id="uses">What Bitcoin does with fingerprints</h2>
+  <ul>
+    <li><strong>Gluing the pages together.</strong> Each page of the notebook includes the fingerprint of the page before it.
+      Change one old payment and that page's fingerprint changes, which no longer matches the next page, and so on. Everyone
+      would notice instantly.</li>
+    <li><strong>Mining.</strong> The silly puzzle from part 1 is exactly the mini game above: find a lucky number that makes the new
+      page's fingerprint start with lots of zeros. Since you can't work backwards, the only way is to try numbers one after another.
+      Miners worldwide make roughly a billion trillion guesses every second.</li>
+    <li><strong>Hiding your lock.</strong> Most Bitcoin addresses are a fingerprint of your lock, not the lock itself.
+      That detail matters a lot once quantum computers show up (part 4).</li>
+  </ul>
+  <p>Keep fingerprints in mind for later. Spoiler: quantum computers barely dent them.</p>
+
+  <aside class="go-deeper">
+    <p><strong>📐 Want the real math?</strong> See
+      <a href="../chapters/02-hashing/">Chapter 2: One-way functions &amp; hashing</a>, which takes SHA-256 apart round by round.</p>
+  </aside>
+
+  <section class="takeaway" aria-labelledby="takeaway-h">
+    <h2 id="takeaway-h">You now know</h2>
+    <ul>
+      <li>A hash turns any data into a short fingerprint: same input, same output; a tiny change gives a totally different output.</li>
+      <li>You can't run it backwards, only guess and check. Mining is exactly that guessing game.</li>
+      <li>Bitcoin uses fingerprints to chain its pages together, to run mining, and to hide your lock behind your address.</li>
+    </ul>
+  </section>
+
+  <section class="quiz" data-chapter="simple" aria-labelledby="quiz-h">
+    <h2 id="quiz-h">Check yourself</h2>
+    <div class="q" data-answer="2">
+      <p>You change a single comma in a 500-page book. What happens to its SHA-256 fingerprint?</p>
+      <ol class="opts">
+        <li>One character of it changes</li>
+        <li>Nothing, a comma is too small to matter</li>
+        <li>It changes completely, as if it were a different book</li>
+        <li>It gets one character longer</li>
+      </ol>
+      <p class="explain">Any change at all, even one comma, gives a fingerprint with no resemblance to the old one. And it's always the
+        same length, whatever goes in.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
